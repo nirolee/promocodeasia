@@ -1,0 +1,27 @@
+---
+import type { Code } from '../data/brands';
+import { byReview, reviewDates, todayTW } from '../lib/codes';
+const { codes, today = todayTW(), compact = false } = Astro.props as { codes: Code[]; today?: string; compact?: boolean };
+const groups = byReview(codes, today);
+const labels = { reviewed: '條款已核對', pending: '待複核', expired: '已到期', soldOut: '售罄' } as const;
+const rows = Object.entries(labels) as [keyof typeof labels, string][];
+// 日期相同的批次只放一行。统计不需要把所有优惠码、品牌链接塞进首页。
+const counts = new Map<string, number>();
+for (const code of codes) {
+  const key = JSON.stringify(reviewDates(code));
+  counts.set(key, (counts.get(key) || 0) + 1);
+}
+const batches = [...counts].map(([key, count]) => [JSON.parse(key), count]);
+---
+<span class="review-counts" data-review-groups={JSON.stringify(batches)} data-compact={compact ? '1' : '0'}>
+  {rows.map(([key, label]) => (
+    <span class={`pill ${key === 'reviewed' && groups[key].length ? 'pill-ok' : key === 'pending' && groups[key].length ? 'pill-warn' : 'pill-none'}`}
+      data-count={key} hidden={compact && !groups[key].length && key !== 'reviewed'}>
+      {label} <b>{groups[key].length}</b>
+    </span>
+  ))}
+</span>
+<style>
+  .review-counts {display:flex;flex-wrap:wrap;gap:6px;max-width:100%}
+  .review-counts b {margin-inline-start:.35em;font-variant-numeric:tabular-nums}
+</style>

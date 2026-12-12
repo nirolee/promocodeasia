@@ -8,6 +8,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "node scripts/lint-codes.mjs",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "review": "node --experimental-strip-types scripts/review-queue.mjs",
     "refresh": "python3 scripts/refresh-codes.py",
     "drafts": "tsx scripts/threads-drafts.ts",
     "post": "tsx scripts/threads-drafts.ts --json | python3 scripts/threads-post.py --from-drafts"

@@ -7,10 +7,10 @@
 import { readFileSync } from 'node:fs';
 
 const src = readFileSync(new URL('../src/data/brands.ts', import.meta.url), 'utf8');
-// 用 Asia/Shanghai 的「今天」，不是 UTC 也不是机器本地时区。
+// 用 Asia/Taipei 的「今天」，不是 UTC 也不是机器本地时区。
 // 开发机时区是 JST（比北京快 1 小时），toISOString() 取 UTC 又会比北京慢 8 小时——
 // 两头都会把当天写的 verifiedAt 误判成未来日期（2026-09-21 实测被拦）。
-const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai' }).format(new Date());
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' }).format(new Date());
 const errs = [];
 const warns = [];
 const daysBetween = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
@@ -42,7 +42,7 @@ for (const b of blocks) {
   const e = get('expiresAt');
   if (e && e < today) warns.push(`${code}: 已於 ${e} 过期（页面已自动摘除，可以从 brands.ts 删掉了）`);
   else if (e && daysBetween(today, e) <= 7) warns.push(`${code}: ${daysBetween(today, e)} 天后（${e}）到期，该去官方页复核了`);
-  else if (v && daysBetween(v, today) > 30) warns.push(`${code}: 已 ${daysBetween(v, today)} 天没复核（页面已降级成「可能已更新」）`);
+  else if (v && daysBetween(v, today) > 30) warns.push(`${code}: 已 ${daysBetween(v, today)} 天没复核（仅供历史参考）`);
 }
 
 if (warns.length) {

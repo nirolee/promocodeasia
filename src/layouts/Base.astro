@@ -84,13 +84,15 @@ if (breadcrumb && breadcrumb.length) {
 
   <footer>
     <div class="wrap">
-      <p>本站每一組優惠碼都標示「最後核對日期」與官方出處。沒核對過的碼不會出現在這裡——寧可寫「目前沒有公開碼」，也不放過期碼充數。</p>
+      <p>核對的是官方條款，未實際付款兌換。待複核資料僅供追查原始活動，不列入推薦或試算。</p>
       <p>部分品牌連結為合作推廣連結；是否使用不影響你在該品牌所付的價格。</p>
       <p>© 2026 PromoCodeAsia</p>
     </div>
   </footer>
 
   <script>
+    import { startReviewClock, canCopy } from '../lib/review-clock';
+    startReviewClock();
     /**
      * 三个事件，回答三个不同的问题（别混成一个「点击」）：
      *   copy_code        —— 有多少人真的打算去用这组码
@@ -123,29 +125,34 @@ if (breadcrumb && breadcrumb.length) {
       }
     });
 
-    // 复制码：优先用 Clipboard API，不可用时回退到 execCommand（http 或旧浏览器）
-    document.addEventListener('click', (e) => {
+    // 复制成功才记一次。浏览器拒绝剪贴板时保留可选中的文本。
+    document.addEventListener('click', async (e) => {
       const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('.copybtn');
-      if (!btn) return;
-      ev('copy_code', {
-        brand: btn.dataset.brand || '',
-        code_id: btn.dataset.code || '',
+      if (!btn || btn.disabled || !canCopy(btn)) return;
+      const code = btn.dataset.code;
+      if (!code) return;
+      const value = btn.closest('.codeline')?.querySelector('.codeval');
+      btn.disabled = true;
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(code);
+        copied = true;
+      } catch {
+        if (value) {
+          const range = document.createRange();
+          range.selectNodeContents(value);
+          window.getSelection()?.removeAllRanges();
+          window.getSelection()?.addRange(range);
+          try { copied = document.execCommand('copy'); } catch { /* 手動複製 */ }
+        }
+      }
+      btn.textContent = copied ? '已複製' : '請手動複製';
+      btn.classList.toggle('done', copied);
+      setTimeout(() => { btn.textContent = '複製'; btn.classList.remove('done'); btn.disabled = false; }, 1800);
+      if (copied) ev('copy_code', {
+        brand: btn.dataset.brand || '', code_id: code, region: btn.dataset.region || '',
         commissionable: btn.dataset.commissionable || 'unknown',
       });
-      const code = btn.dataset.code || '';
-      const done = () => {
-        const old = btn.textContent;
-        btn.textContent = '已複製';
-        btn.classList.add('done');
-        setTimeout(() => { btn.textContent = old; btn.classList.remove('done'); }, 1600);
-      };
-      if (navigator.clipboard?.writeText) {
-        navigator.clipboard.writeText(code).then(done).catch(() => {});
-      } else {
-        const ta = document.createElement('textarea');
-        ta.value = code; document.body.appendChild(ta); ta.select();
-        try { document.execCommand('copy'); done(); } finally { ta.remove(); }
-      }
     });
   </script>
 </body>

@@ -29,6 +29,11 @@
 export type Code = {
   /** 结账时输入的字符串 */
   code: string;
+  /** 统计按地区及券码去重。无地区的旧记录只保留为待复核资料。 */
+  region?: 'TW' | 'HK';
+  /** 仅在活动明确给出试算条件时填写。门槛「超过」不含本数。 */
+  estimatePercent?: number;
+  overAmount?: number;
   /** 官方商品目前已售罄；保留來源供查核，但不列作可用碼。 */
   availability?: 'sold_out';
   /** 折扣内容，用读者能直接判断「关不关我事」的话写 */
@@ -231,6 +236,73 @@ export const BRANDS: Brand[] = [
     // 挂这条链接赚的是「点进去之后没用排除码」的那部分订单，不是这些码本身。
     affiliateUrl: 'https://bjpql.com/g/uk7qqjwme41a1e4d44726ca26c9222/',
     codes: [
+      {
+        code: 'HUWNAN2640012',
+        region: 'TW',
+        card: '華南銀行',
+        benefit: '台灣站全站商品滿 NT$5,000 折 NT$400',
+        restriction: '限華南銀行卡。先開啟官方優惠表內的華南銀行活動連結，再用指定卡付款。每帳戶每月一次，名額依結帳先後，排除商品請查活動頁。',
+        verifiedAt: '2026-12-12',
+        officialVersion: '2026-12',
+        source: 'https://www.klook.com/zh-TW/blog/klook-discount-collection/',
+        commissionable: 'no',
+      },
+      {
+        code: 'DBS2645012',
+        region: 'TW',
+        card: '星展銀行',
+        benefit: '台灣站全站商品滿 NT$3,000 折 NT$450',
+        restriction: '先從官方表格進入星展銀行活動頁，使用指定卡付款。每帳戶每月一次，名額有限，個別商品仍須在結帳時確認。',
+        verifiedAt: '2026-12-12',
+        officialVersion: '2026-12',
+        source: 'https://www.klook.com/zh-TW/blog/klook-discount-collection/',
+        commissionable: 'no',
+      },
+      {
+        code: 'FCBHOT268512',
+        region: 'TW',
+        card: '第一銀行',
+        category: '飯店',
+        benefit: '全球飯店 85 折，最多省 NT$400',
+        restriction: '台灣站訂房。從官方表格進入第一銀行活動連結，按條款以指定卡付款。每帳戶每月一次，名額有限，請在結帳前確認房型資格。',
+        verifiedAt: '2026-12-12',
+        officialVersion: '2026-12',
+        source: 'https://www.klook.com/zh-TW/blog/klook-discount-collection/',
+        commissionable: 'no',
+      },
+      {
+        code: 'ICBCA26ALL',
+        region: 'HK',
+        card: 'ICBC 信用卡',
+        benefit: '每滿 HK$200 減 HK$20，單月上限 HK$80',
+        restriction: '香港活動，2026/11/01 至 2027/01/31。限 ICBC 信用卡單筆合資格簽賬淨額，付款前輸入。每位持卡人每曆月一次，推廣期合計最多 HK$240，額滿即止。',
+        verifiedAt: '2026-12-12',
+        expiresAt: '2027-01-31',
+        source: 'https://www.klook.com/zh-HK/blog/klook-promo-code/',
+        commissionable: 'no',
+      },
+      {
+        code: 'BOCP26S10',
+        region: 'HK',
+        card: 'BoC Pay+',
+        benefit: '全線活動單筆滿 HK$100 減 HK$10',
+        restriction: '限香港 BoC Pay+ 合資格交易。按單筆淨額判斷，付款前輸入，名額有限。不可據此推定能與其他碼疊加。',
+        verifiedAt: '2026-12-12',
+        expiresAt: '2026-12-31',
+        source: 'https://www.klook.com/zh-HK/blog/klook-promo-code/',
+        commissionable: 'no',
+      },
+      {
+        code: 'BOCP26S50',
+        region: 'HK',
+        card: 'BoC Pay+',
+        benefit: '全線活動單筆滿 HK$500 減 HK$50',
+        restriction: '限香港 BoC Pay+ 合資格交易。核對單筆淨額後，於付款前輸入。名額依結帳先後，能否使用請看結帳結果。',
+        verifiedAt: '2026-12-12',
+        expiresAt: '2026-12-31',
+        source: 'https://www.klook.com/zh-HK/blog/klook-promo-code/',
+        commissionable: 'no',
+      },
       {
         code: 'ESUN2696Q4',
         benefit: '指定全站商品 96 折，最高折 NT$100',
@@ -659,6 +731,43 @@ export const BRANDS: Brand[] = [
     // 注意：/deals 頁確實沒有碼（折扣掛在商品上自動套用），但**首頁橫幅有季節活動碼**。
     // 2026-09-21 第一次只查 /deals 就誤判成「不發碼」，查首頁才發現 26MOON24。
     codes: [
+      {
+        code: 'NEW20',
+        region: 'TW',
+        customer: '新客',
+        benefit: '新客第一筆合資格訂單 8 折',
+        restriction: '台灣站新客首購。結帳時輸入，部分商品排除，不能與其他優惠合併。限時活動未列明截止日、特定付款要求或折抵上限，請核對購物車。',
+        estimatePercent: 20,
+        verifiedAt: '2026-12-12',
+        source: 'https://tw.iherb.com/info/sales-and-offers',
+      },
+      {
+        code: 'GOLDTW',
+        region: 'TW',
+        benefit: '合資格訂單超過 NT$2,500 省 10%',
+        restriction: '限台灣站，按官方頁的「超過」判斷，剛好 NT$2,500 不列入試算。結帳輸入，商品、付款及其他限制看結帳明細。未列明截止日或折抵上限。',
+        estimatePercent: 10,
+        overAmount: 2500,
+        verifiedAt: '2026-12-12',
+        source: 'https://tw.iherb.com/info/sales-and-offers',
+      },
+      {
+        code: 'NEW20',
+        region: 'HK',
+        customer: '新客',
+        benefit: '香港站新客首單合資格商品 8 折',
+        restriction: '香港站以港幣結帳。僅限新客，結帳時輸入，排除部分商品，不可疊加其他優惠。官方未列確切截止日、指定付款方式或上限。',
+        verifiedAt: '2026-12-12',
+        source: 'https://hk.iherb.com/info/sales-and-offers',
+      },
+      {
+        code: 'GOLDHK',
+        region: 'HK',
+        benefit: '合資格訂單超過 HK$700 省 10%',
+        restriction: '香港站訂單超過 HK$700 才列為候選。於結帳輸入，商品與付款限制依結帳明細確認，未列明截止日或折抵上限。',
+        verifiedAt: '2026-12-12',
+        source: 'https://hk.iherb.com/info/sales-and-offers',
+      },
       {
         code: '26MOON24',
         benefit: '中秋佳節好禮特惠 76 折',

@@ -193,3 +193,4 @@ footer p { margin: 6px 0; }
 .cardlist .n { opacity: .6; font-size: 12px; }
 /* 锚点跳转时别被顶栏盖住 */
 .codecard[id] { scroll-margin-top: 72px; }
+[hidden] { display: none !important; }

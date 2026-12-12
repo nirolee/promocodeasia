@@ -1,0 +1,35 @@
+---
+import type { Code } from '../data/brands';
+import { reviewDates } from '../lib/codes';
+const { coupon: c, brand, anchor, candidate = false } = Astro.props as {
+  coupon: Code; brand: string; anchor?: string; candidate?: boolean;
+};
+---
+<article class="codecard" id={anchor} data-review-dates={JSON.stringify(reviewDates(c))} data-region={c.region}>
+  <div class="kv">
+    <strong>{c.region === 'TW' ? '台灣 · NT$' : '香港 · HK$'}</strong>
+    {c.card && <>　{c.card}</>}
+    {c.weekday !== undefined && <>　限星期{'一二三四五六日'[c.weekday]}</>}
+    {candidate && <>　<span class="pill pill-warn">eSIM 適用性待確認</span></>}
+  </div>
+  <div class="benefit">{c.benefit}</div>
+  <div class="codeline">
+    <div class="codeval">{c.code}</div>
+    {!candidate && <button class="copybtn" type="button" hidden aria-live="polite" data-region={c.region}
+      data-code={c.code} data-brand={brand} data-commissionable={c.commissionable ?? 'unknown'}>複製</button>}
+  </div>
+  <div class="kv">{c.restriction}</div>
+  <div class="kv verified">
+    <span>{c.verifiedAt} 核對條款</span>
+    <span>{c.expiresAt ? `期限至 ${c.expiresAt}` : c.officialVersion ? `${c.officialVersion} 月版，截止日未公布` : '未註明截止日'}</span>
+    <a class="js-source" data-brand={brand} data-code-id={c.code} href={c.source}
+      target="_blank" rel="nofollow noopener">查看{c.region === 'TW' ? '台灣' : '香港'}官方條款 ↗</a>
+  </div>
+</article>
+<style>
+  .verified {display:flex;flex-wrap:wrap;gap:4px 14px;padding-top:.45rem}
+  .benefit {margin-top:.4rem}
+  .codeval {overflow-wrap:anywhere;user-select:all;min-width:0}
+  .codeline {flex-wrap:wrap}
+  .copybtn {min-height:44px}
+</style>

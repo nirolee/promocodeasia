@@ -1,0 +1,89 @@
+---
+import type { Code } from '../data/brands';
+const { codes } = Astro.props as { codes: Code[] };
+const offers = codes.filter(c => c.region === 'TW' && c.estimatePercent);
+---
+<section id="order-estimate" data-offers={JSON.stringify(offers)} aria-labelledby="est-title" hidden>
+  <div class="kicker">iHerb　/　台灣站</div>
+  <h2 id="est-title">這筆訂單可以省多少？</h2>
+  <p>只算可折扣的商品。先扣除運費、稅費與不參加的品項。</p>
+  <form>
+    <label>合資格金額（NT$）
+      <input name="amount" type="text" inputmode="numeric" placeholder="例如 2800" autocomplete="off" required />
+    </label>
+    <label>訂購身分
+      <select name="customer" required>
+        <option value="">請選擇</option>
+        <option value="new">新客首購</option>
+        <option value="returning">曾經下單</option>
+      </select>
+    </label>
+    <label>付款方式
+      <select name="payment">
+        <option value="unknown">尚未決定</option>
+        <option value="card">信用卡／簽帳卡</option>
+        <option value="other">其他方式</option>
+      </select>
+    </label>
+    <button class="estimate" type="submit">試算折扣</button>
+  </form>
+  <div class="answer" aria-live="polite" role="status" hidden></div>
+  <small>每組單獨試算，不疊加。僅在本頁計算，實際金額、上限與名額請看結帳明細。</small>
+</section>
+<script>
+  import { estimate, type Order } from '../lib/estimate';
+  import { reviewState } from '../lib/codes';
+  import type { Code } from '../data/brands';
+  const root = document.querySelector<HTMLElement>('#order-estimate')!;
+  const offers: Code[] = JSON.parse(root.dataset.offers!);
+  const form = root.querySelector('form')!;
+  const answer = root.querySelector<HTMLElement>('.answer')!;
+  const money = (n: number) => 'NT$' + n.toLocaleString('zh-TW', { maximumFractionDigits: 2 });
+  function reset() {
+    answer.replaceChildren();
+    answer.hidden = true;
+    root.hidden = !offers.some(c => reviewState(c) === 'reviewed');
+  }
+  reset();
+  document.addEventListener('review-date-changed', reset);
+  form.addEventListener('input', reset);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    reset();
+    if (root.hidden) return;
+    const result = estimate(offers, Object.fromEntries(new FormData(form)) as Order);
+    answer.hidden = false;
+    if (result.error) {
+      answer.textContent = result.error;
+      form.querySelector('input')?.focus();
+      return;
+    }
+    const addLine = (text: string, bold = false) => {
+      const line = document.createElement(bold ? 'strong' : 'p');
+      line.textContent = text;
+      answer.appendChild(line);
+    };
+    const any = result.rows.some(r => !r.reason);
+    if (!any) addLine('本次沒有符合條件的券，不必為折扣湊單。', true);
+    result.rows.forEach((row, i) => addLine(row.reason
+      ? `${row.code} · ${row.reason}`
+      : `${row.code} · 預估省 ${money(row.saving)}，折後 ${money(row.total)}`, i === 0 && any));
+    if (any) addLine(result.paymentNote!);
+    (window as any).gtag?.('event', 'estimate_complete', { brand: 'iherb', region: 'TW', matched: any });
+  });
+</script>
+<style>
+  #order-estimate {background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(16px,3vw,26px);margin:22px 0;box-shadow:var(--shadow);scroll-margin-top:70px}
+  .kicker {font:700 .8rem/1.5 system-ui;color:var(--accent);letter-spacing:.08em}
+  h2 {margin:4px 0 6px;font-size:1.26rem}
+  p,small {display:block;margin:.4rem 0;color:var(--muted);font-size:.875rem;line-height:1.6}
+  form {display:grid;grid-template-columns:1.3fr 1fr 1fr auto;align-items:end;gap:12px;margin:18px 0}
+  label {font-size:.825rem;font-weight:650;min-width:0}
+  input,select,button {font:inherit;font-size:1rem;color:var(--fg);width:100%;border-radius:8px;min-height:46px;padding:8px 10px;background:var(--bg);border:1px solid var(--line);margin-top:5px}
+  .estimate {background:var(--code-bg);color:var(--code-fg);font-weight:bold;cursor:pointer;padding-inline:16px}
+  .answer {border-radius:10px;padding:14px;margin-bottom:12px;background:var(--accent-soft);color:var(--fg);font-size:.95rem;line-height:1.65}
+  .answer :global(strong) {display:block;color:var(--accent);font-size:1rem}
+  .answer :global(p) {margin:4px 0 0}
+  @media(max-width:740px){form {grid-template-columns:1fr 1fr} label:first-child,button{grid-column:span 2}}
+  @media(max-width:390px){form {grid-template-columns:1fr} label:first-child,button{grid-column:span 1}}
+</style>

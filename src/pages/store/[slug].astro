@@ -3,53 +3,29 @@ import Base from '../../layouts/Base.astro';
 import KkdayOrderPicker from '../../components/KkdayOrderPicker.astro';
 import { kkdayPickerOffers } from '../../lib/kkday-order-picker';
 import { BRANDS } from '../../data/brands';
-import { liveCodes, soldOutCodes, liveCampaigns, expiredCodes, isStale, daysSince, daysUntil, todayTW, weekdayTW, groupByCard, hasSubstance, versionEnd, versionStale, versionLabel, STALE_AFTER_DAYS } from '../../lib/codes';
+import { byReview, campaignRecords, reviewDates, todayTW, weekdayTW, groupByCard, hasSubstance } from '../../lib/codes';
+import ReviewSummary from '../../components/ReviewSummary.astro';
+import CodeCard from '../../components/CodeCard.astro';
+import OrderEstimate from '../../components/OrderEstimate.astro';
 export function getStaticPaths() {
   return BRANDS.map((b) => ({ params: { slug: b.slug }, props: { brand: b } }));
 }
 const { brand } = Astro.props;
 const today = todayTW();
-// 过期的码不进 HTML。空态里要说明「上一组什么时候失效的」，所以另外留一份。
-const codes = liveCodes(brand, today);
+const { reviewed: codes, pending, expired, soldOut } = byReview(brand.codes, today);
 const pickerOffers = brand.slug === 'kkday' ? kkdayPickerOffers(codes, today) : [];
-const soldOut = soldOutCodes(brand, today);
-const campaigns = liveCampaigns(brand, today);
-const dropped = expiredCodes(brand, today);
-const lastDropped = dropped.map((c) => c.expiresAt!).sort().at(-1);
-const latest = codes.map((c) => c.verifiedAt).sort().at(-1);
+const campaigns = campaignRecords(brand, today);
+const lastDropped = expired.map(c => c.expiresAt!).sort().at(-1);
+const history = [...pending, ...codes]; // 过夜后可按相同规则移入待复核区，无须发布新版本。
+const dates = (c: typeof codes[number]) => JSON.stringify(reviewDates(c));
 const initials = brand.nameEn.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase();
-// 标题：竞品这个品类的卖点是「組數 + 月份」（實測前排標題都寫「45 組」「2026年9月最新」），
-// 组数我们拼不过就算了，但「逐組核對」是他们没有的——排第一那篇自己标的更新日是 2026-08-03。
-// 日期用 M/D 短式，标题在 SERP 上只有约 30 个全角字的空间。
-const shortDate = latest ? `${Number(latest.slice(5, 7))}/${Number(latest.slice(8, 10))}` : '';
-// 無碼但有活動的品牌（目前 Agoda）：搜「XX 優惠碼」的人以為有碼可貼，
-// 我們的價值恰恰是告訴他「沒有碼，但優惠是這樣拿的」——標題要把這件事說出來，
-// 不然只寫「目前沒有」，SERP 上就是個零點擊的死頁。
-// 主词看品牌（KKday 是「折扣碼」，其余「優惠碼」，见 brands.ts 的 term 注释）；副词写进 description 和正文
 const term = brand.term ?? '優惠碼';
 const alt = term === '折扣碼' ? '優惠碼' : '折扣碼';
-const pageTitle = codes.length > 0
-  ? `${brand.name}${term}｜${codes.length} 組，${shortDate} 逐組核對 - PromoCodeAsia`
-  : campaigns.length > 0
-    ? `${brand.name}${term}｜沒有公開碼，${campaigns.length} 檔官方優惠這樣拿 - PromoCodeAsia`
-    : `${brand.name}${term}｜目前沒有可用的公開碼 - PromoCodeAsia`;
-const withExpiry = codes.filter((c) => c.expiresAt).length;
-// 「kkday 折扣碼 9月」「klook 優惠碼 2026 9月」是每个品牌都有的联想词（2026-09-23 Google zh-TW 联想）。
-// 标题已到 SERP 长度上限，月份放 description；用台北当天的年月，随构建自动走。
-const ymLabel = `${today.slice(0, 4)} 年 ${Number(today.slice(5, 7))} 月`;
-// 新客可用的码。「kkday 新戶折扣碼」「kkday app 首購」「klook 新戶優惠碼」都是联想词（2026-09-28 Google zh-TW 联想），
-// 这几组原本散在 30 组里，第一次下单的读者得逐条扫；「新戶／首購」这两个说法页面上也没出现过。
-const newCustomerCodes = codes.filter((c) => c.customer === '新客');
-const hasAppFirst = newCustomerCodes.some((c) => /APP/i.test(c.category ?? ''));
-const newCustomerLabel = hasAppFirst ? '新戶／APP 首購' : '新戶／首購';
-const pageDesc = codes.length > 0
-  ? `${ymLabel}最新 ${brand.name}${term}（${alt}）${codes.length} 組`
-    + `${newCustomerCodes.length > 0 ? `（含 ${newCustomerCodes.length} 組${newCustomerLabel}）` : ''}`
-    + `，每組標明適用條件、${shortDate} 的核對日期與官方出處`
-    + `${withExpiry > 0 ? `，其中 ${withExpiry} 組附官方失效日` : ''}。過了失效日自動下架，不留過期碼。`
-  : campaigns.length > 0
-    ? `${brand.name} 目前沒有可輸入的公開優惠碼，但官方優惠是有的。這頁講清楚 ${campaigns.length} 檔怎麼拿、要不要登入、有什麼條件，每檔附核對日期與官方出處。`
-    : `我們目前查不到 ${brand.name} 可輸入的公開優惠碼，所以這頁直接寫明沒有，不放沒驗證過的碼充數。`;
+const pageTitle = codes.length
+  ? `${brand.name}${term}｜台港地區、付款資格及官方條款 - PromoCodeAsia`
+  : `${brand.name}${term}｜核對紀錄與官方活動入口 - PromoCodeAsia`;
+const pageDesc = `${brand.name}${term}（${alt}）按地區列出資格、核對日期與來源。待複核舊碼另列，優惠名額及合資格商品請在官方結帳頁確認。`;
+const newCustomerCodes = codes.filter(c => c.customer === '新客');
 // 出站链接：联盟批下来之前先用官方地址。
 // 为什么不等联盟批：读者看完码在这页是死路一条，没有任何下一步。
 // 等批准再补，中间这段时间「有多少人真想买」的数据就永远拿不到了。
@@ -59,7 +35,6 @@ const isAffiliate = Boolean(brand.affiliateUrl);
 const substantial = hasSubstance(brand, today);
 // 「谁能用」两个入口。为什么要做：补完码之后 Klook 30 组、KKday 30 组，
 // 平铺一个列表，拿玉山卡的读者得逐条扫完才知道哪条跟自己有关。
-const WD_NAMES = ['一', '二', '三', '四', '五', '六', '日'];
 const wd = weekdayTW(today);
 // 限定星期的码（KKday 有 9 组）。竞品没人做「今天能用哪几组」——它既是点击理由，
 // 也是唯一能让人每天回来看一次的东西。
@@ -74,7 +49,7 @@ const ordered = [
   ...codes.filter((c) => !c.card),
 ];
 // 每张卡的第一组码挂锚点
-const anchorOf = new Map(cardGroups.map((g) => [g.codes[0].code, g.card]));
+const anchorOf = new Map(cardGroups.map((g) => [g.codes[0], g.card]));
 const showCardIndex = cardGroups.length >= 8;
 ---
 <Base
@@ -89,47 +64,40 @@ const showCardIndex = cardGroups.length >= 8;
       <p class="lede" style="margin:2px 0 0">{brand.tagline}</p>
     </div>
   </div>
-  <p class="lede">
-    {latest
-      ? <span class="pill pill-ok">✓ 最後核對 {latest}</span>
-      : <span class="pill pill-none">尚無已核對的公開碼</span>}
-  </p>
-
-  {pickerOffers.length > 0 && <KkdayOrderPicker offers={pickerOffers} />}
+  <ReviewSummary codes={brand.codes} today={today} />
+  <p class="kv">依 <span data-review-date>{today}</span> 判定，按地區與券碼計算。只核對公開條款，未驗證兌換或剩餘名額。</p>
+  <noscript><p class="empty">以下是 {today} 的資料快照。未啟用即時日期檢查，請先查官方期限與適用條件。</p></noscript>
+  {brand.slug === 'iherb' && <OrderEstimate codes={codes} />}
+  {pickerOffers.length > 0 && <div data-as-of={today}><KkdayOrderPicker offers={pickerOffers} /></div>}
 
   {weekdayCodes.length > 0 && (
-    <div class="today" id="today-box">
-      <strong>今天（星期<span id="today-wd">{WD_NAMES[wd]}</span>）可以用的限定碼</strong>
-      <ul id="today-list" class="todaylist">
-        {todayCodes.map((c) => (
-          <li data-weekday={c.weekday}><b>{c.code}</b>　{c.benefit}</li>
+    <section class="today" data-review-section>
+      <strong>符合本日星期限制的候選碼</strong>
+      <ul class="todaylist">
+        {weekdayCodes.map((c) => (
+          <li data-review-dates={dates(c)} data-weekday={c.weekday} hidden={c.weekday !== wd}>
+            <b>{c.code}</b>　{c.benefit}
+          </li>
         ))}
       </ul>
-      <p id="today-none" class="kv" hidden={todayCodes.length > 0}>
-        今天沒有星期限定碼；下面那些不限星期的照常可用。
-      </p>
-      <p class="kv">
-        這個品牌有 {weekdayCodes.length} 組碼綁定星期幾下單，每天能用的不一樣。
-      </p>
-    </div>
+      <p data-review-empty hidden={todayCodes.length > 0}>沒有符合星期限制的候選碼。</p>
+    </section>
   )}
 
-  {newCustomerCodes.length > 0 && (
-    <div class="today">
-      <strong>{newCustomerLabel}限定的碼</strong>
+  {newCustomerCodes.length > 0 && brand.slug !== 'iherb' && (
+    <section class="today" data-review-section>
+      <strong>新戶／首購限定</strong>
       <ul class="todaylist">
         {newCustomerCodes.map((c) => (
-          <li><b>{c.code}</b>　{c.benefit}{c.card ? `（${c.card}）` : ''}</li>
+          <li data-review-dates={dates(c)}><b>{c.code}</b>　{c.benefit}（{c.region}）</li>
         ))}
       </ul>
-      <p class="kv">這 {newCustomerCodes.length} 組限新客；怎樣算新客、要不要先點活動連結，見下方同名那組的適用條件。</p>
-    </div>
+    </section>
   )}
 
   {showCardIndex && (
-    <div class="cardindex">
+    <div class="cardindex" data-as-of={today}>
       <strong>先找你的卡</strong>
-      <p class="kv">共 {cardGroups.length} 種付款方式，點一下跳到那組。</p>
       <ul class="cardlist">
         {cardGroups.map((g) => (
           <li><a href={`#card-${encodeURIComponent(g.card)}`}>{g.card}<span class="n">{g.codes.length}</span></a></li>
@@ -138,100 +106,58 @@ const showCardIndex = cardGroups.length >= 8;
     </div>
   )}
 
-  <h2>優惠碼</h2>
-  {ordered.map((c) => (
-    <div class="codecard"
-      id={anchorOf.has(c.code) ? `card-${encodeURIComponent(anchorOf.get(c.code)!)}` : undefined}
-      data-weekday={c.weekday ?? ''}
-      data-version-end={versionEnd(c) ?? ''}
-      data-version-label={c.officialVersion ? versionLabel(c.officialVersion) : ''}
-      data-expires={c.expiresAt ?? ''} data-verified={c.verifiedAt}>
-      <div class="benefit">{c.benefit}</div>
-      <div class="codeline">
-        <div class="codeval">{c.code}</div>
-        <button
-          class="copybtn"
-          data-code={c.code}
-          data-brand={brand.slug}
-          data-commissionable={c.commissionable ?? 'unknown'}
-          type="button">複製</button>
-      </div>
-      <div class="kv"><b>適用條件</b>：{c.restriction}</div>
-      <div class="kv">
-        {versionStale(c, today)
-          ? <span class="pill pill-warn js-verify">⚠ 此為 {versionLabel(c.officialVersion!)} 版，官方頁註明每月更換，新版尚未核對</span>
-          : isStale(c, today)
-          ? <span class="pill pill-warn js-verify">⚠ {c.verifiedAt} 核對，已 {daysSince(c.verifiedAt, today)} 天未複查</span>
-          : <span class="pill pill-ok js-verify">✓ {c.verifiedAt} 核對</span>}
-        　出處：<a
-          class="js-source"
-          data-brand={brand.slug}
-          data-code-id={c.code}
-          href={c.source} rel="nofollow noopener" target="_blank">品牌官方頁</a>
-        {/*
-          官方没给失效日、但标了「N 月版本」的码（Klook 30 组全是）：
-          月底前显示换版倒数；月底后由上面的 js-verify 降级，这里隐藏。
-          不走 expiresAt —— 那是官方标注的失效日，Klook 没公布，不替它编。
-        */}
-        {versionEnd(c) && !versionStale(c, today) && (
-          <span class="js-version" data-version-end={versionEnd(c)} data-version-label={versionLabel(c.officialVersion!)}>
-            　<span class={daysUntil(versionEnd(c)!, today) <= 3 ? 'pill pill-warn' : 'pill pill-none'}>
-              {versionLabel(c.officialVersion!)} 版・官方頁註明月底換版・剩 {daysUntil(versionEnd(c)!, today)} 天
-            </span>
-          </span>
-        )}
-        {c.expiresAt && (
-          <span class="js-expiry" data-expires={c.expiresAt}>
-            　<span class={daysUntil(c.expiresAt, today) <= 3 ? 'pill pill-warn' : 'pill pill-none'}>
-              {daysUntil(c.expiresAt, today) === 0
-                ? `今天是最後一天（${c.expiresAt}）`
-                : `${c.expiresAt} 失效・剩 ${daysUntil(c.expiresAt, today)} 天`}
-            </span>
-          </span>
-        )}
-      </div>
+  <section id="coupons" data-review-section>
+    <h2>優惠碼與適用條件</h2>
+    {ordered.map((c) => (
+      <CodeCard coupon={c} brand={brand.slug} anchor={anchorOf.has(c) ? `card-${encodeURIComponent(anchorOf.get(c)!)}` : undefined} />
+    ))}
+    <div class="empty" id="codes-empty" data-review-empty hidden={codes.length > 0}>
+      <strong>目前沒有近期核對的公開碼。</strong>
+      <p>可前往官方入口查看最新活動。{lastDropped && `已知上次到期日為 ${lastDropped}。`}</p>
     </div>
-  ))}
+  </section>
+
+  {history.length > 0 && (
+    <details class="review-history" data-review-section hidden={!pending.length}>
+      <summary>待複核紀錄 · 只供查閱</summary>
+      <p class="kv">超過 30 天未重查、月版已換或資料未齊，暫不推薦或試算。舊版可能仍有效，請先核對原始活動。</p>
+      <ul class="steps">
+        {history.map(c => (
+          <li data-show-state="pending" data-review-dates={dates(c)} hidden={!pending.includes(c)}>
+            <code>{c.code}</code>　{c.region || '地區待核'} · {c.verifiedAt} 上次核對
+            {c.officialVersion && ` · ${c.officialVersion} 月版`}
+            　<a class="js-source" data-brand={brand.slug} data-code-id={c.code} href={c.source} rel="nofollow noopener" target="_blank">查原始活動</a>
+          </li>
+        ))}
+      </ul>
+    </details>
+  )}
 
   {soldOut.length > 0 && (
-    <section id="sold-out-codes" aria-label="已售罄的優惠碼">
+    <section id="sold-out-codes" aria-label="已售罄的優惠碼" data-review-section>
       <h2>已售罄，暫不推薦購買</h2>
       <p class="kv">官方活動頁仍列以下碼，但對應商品目前標示已售罄；保留來源供查核，不計入可用碼。</p>
       <ul class="steps">
         {soldOut.map((c) => (
-          <li data-sold-out-expires={c.expiresAt ?? ''}><code>{c.code}</code>　{c.benefit}　<a href={c.source} rel="nofollow noopener" target="_blank">官方出處</a></li>
+          <li data-show-state="soldOut" data-review-dates={dates(c)}><code>{c.code}</code>　{c.benefit}　<a href={c.source} rel="nofollow noopener" target="_blank">官方出處</a></li>
         ))}
       </ul>
     </section>
   )}
 
-  {/* 空态。codes 为空时直接显示；客户端把最后一张卡摘掉时由脚本 removeAttribute('hidden')。 */}
-  <div class="empty" id="codes-empty" hidden={codes.length > 0}>
-    <strong>目前沒有已核對的公開優惠碼。</strong>
-    <p>
-      截至 {today}，我們在所列的官方渠道未找到可核對的公開碼——
-      「查不到」不等於「不存在」，只表示我們沒有能標明出處的證據。
-      {lastDropped
-        ? `上一批公開碼已於 ${lastDropped} 到期，我們還沒核到新的——寧可先空著，也不把過期碼留在頁上。`
-        : `${brand.name} 現階段的折扣多半綁在活動或會員身分上。`}
-      一旦有可用的碼，我們會補上並標註核對日期。
-    </p>
-  </div>
-
   {campaigns.length > 0 && (
-    <section id="campaigns-live">
-      <h2>官方活動與領券入口（非公開碼）</h2>
+    <details class="review-history">
+      <summary>其他官方活動紀錄 · 非公開碼</summary>
+      <p class="kv">以下是先前整理的資料，並未隨這次核對重新驗證。活動與名額請回原頁確認。</p>
       {campaigns.map((c) => (
-        <div class="campaign" data-campaign-expires={c.expiresAt ?? ''}>
+        <div class="campaign">
           <strong>{c.title}</strong>
-          {c.kind && <span class="pill pill-none">{({ claim: '需自行領券', automatic: '指定商品折後價', trial: '免費試用' })[c.kind]}</span>}
-          {c.verifiedAt && <div class="kv">官方條款核對：{c.verifiedAt}・非付款實測</div>}
-          <div class="kv">{c.period}</div>
-          <p style="margin:8px 0 0">{c.detail}</p>
-          <div class="kv">出處：<a href={c.source} rel="nofollow noopener" target="_blank">品牌官方頁</a></div>
+          <div class="kv">{c.verifiedAt ? `${c.verifiedAt} 記錄` : '核對日期待補'} · {c.period}</div>
+          <p>{c.detail}</p>
+          <a class="js-source" data-brand={brand.slug} href={c.source} rel="nofollow noopener" target="_blank">品牌官方頁</a>
         </div>
       ))}
-    </section>
+    </details>
   )}
 
   {/*
@@ -257,7 +183,7 @@ const showCardIndex = cardGroups.length >= 8;
   <ul class="steps">
     <li><b>怎麼用</b>：結帳頁找「輸入{term}」欄位貼上；多數銀行碼要<b>先點進品牌的活動頁</b>再結帳，直接在結帳頁貼上會顯示無效。</li>
     <li><b>顯示不能用，先看這四項</b>：付款卡不符合「適用條件」（台灣的{term}絕大多數綁定特定發卡銀行）；沒有從活動頁進入；這個帳號本月已經用過（多數每月限用一次）；商品在排除清單裡（門票類、指定活動常被排除）。</li>
-    <li>碼有數量上限、以結帳順序為準——月初和大促第一天最容易搶完；到期的碼這頁會自動下架，還看得到就是還沒過期。</li>
+    <li>名額可能在截止前用完。確認符合地區、活動入口、付款方式與商品限制後，再查看結帳明細。</li>
   </ul>
   )}
   <p class="kv">這頁說的{term}，也就是常見說法裡的{alt}——同一回事，結帳時輸入的那串字。</p>
@@ -277,113 +203,10 @@ const showCardIndex = cardGroups.length >= 8;
     )}
   </p>
 
-  {/*
-    客户端兜底。为什么需要：这是静态站，过滤发生在 build 时，而 build 只在 push 时触发。
-    如果 9-30 之后没人推代码，构建产物里那 6 组 KKday 银行码会一直挂着——
-    页脚却写着「不放過期碼充數」，正好打在唯一的卖点上。所以在浏览器里再判一次。
-    同理把「已 N 天未複查」也在客户端重算，否则这个天数会停在最后一次 build 的那天。
-  */}
-  <script is:inline define:vars={{ staleAfter: STALE_AFTER_DAYS }}>
-    (function () {
-      var today;
-      try {
-        today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai' }).format(new Date());
-      } catch (e) {
-        return; // 取不到台北日期就什么都不改，保持 build 时的结果
-      }
-      var cards = document.querySelectorAll('.codecard');
-      var campaignCards = document.querySelectorAll('[data-campaign-expires]');
-      for (var ci = 0; ci < campaignCards.length; ci++) {
-        var ce = campaignCards[ci];
-        var cexp = ce.getAttribute('data-campaign-expires');
-        if (cexp && cexp < today) ce.remove();
-      }
-      var campaignsSection = document.getElementById('campaigns-live');
-      if (campaignsSection && !campaignsSection.querySelector('.campaign')) campaignsSection.remove();
-      var soldOutItems = document.querySelectorAll('[data-sold-out-expires]');
-      for (var si = 0; si < soldOutItems.length; si++) {
-        var se = soldOutItems[si];
-        var sexp = se.getAttribute('data-sold-out-expires');
-        if (sexp && sexp < today) se.remove();
-      }
-      var soldOutSection = document.getElementById('sold-out-codes');
-      if (soldOutSection && !soldOutSection.querySelector('li')) soldOutSection.remove();
-      for (var i = 0; i < cards.length; i++) {
-        var el = cards[i];
-        var exp = el.getAttribute('data-expires');
-        if (exp && exp < today) { el.remove(); continue; }
-        var v = el.getAttribute('data-verified');
-        var pill = el.querySelector('.js-verify');
-        if (!v || !pill) continue;
-        var days = Math.round((Date.parse(today) - Date.parse(v)) / 86400000);
-        if (days > staleAfter) {
-          pill.className = 'pill pill-warn js-verify';
-          pill.textContent = '⚠ ' + v + ' 核對，已 ' + days + ' 天未複查';
-        }
-        // 「N 月版」换版：月底一过就降级核对 pill，月底前刷新倒数。同一个理由——build 只在 push 时跑。
-        var vend = el.getAttribute('data-version-end');
-        if (vend && pill) {
-          var vlab = el.getAttribute('data-version-label') || '';
-          var vleft = Math.round((Date.parse(vend) - Date.parse(today)) / 86400000);
-          var vbox = el.querySelector('.js-version');
-          if (vleft < 0) {
-            pill.className = 'pill pill-warn js-verify';
-            pill.textContent = '⚠ 此為 ' + vlab + ' 版，官方頁註明每月更換，新版尚未核對';
-            if (vbox) vbox.remove();
-          } else if (vbox) {
-            var vs = vbox.querySelector('.pill');
-            if (vs) {
-              vs.className = vleft <= 3 ? 'pill pill-warn' : 'pill pill-none';
-              vs.textContent = vlab + ' 版・官方頁註明月底換版・剩 ' + vleft + ' 天';
-            }
-          }
-        }
-        // 倒数同样要在浏览器里重算，否则「剩 N 天」会停在最后一次 build 的那天
-        if (exp) {
-          var box = el.querySelector('.js-expiry');
-          var span = box && box.querySelector('.pill');
-          if (span) {
-            var left = Math.round((Date.parse(exp) - Date.parse(today)) / 86400000);
-            span.className = left <= 3 ? 'pill pill-warn' : 'pill pill-none';
-            span.textContent = left === 0
-              ? '今天是最後一天（' + exp + '）'
-              : exp + ' 失效・剩 ' + left + ' 天';
-          }
-        }
-      }
-      // 星期限定码：build 只在 push 时跑，不重算的话「今天可用」会停在最后一次构建那天。
-      // 口径必须和 lib/codes.ts 的 weekdayTW 一致：0=周一。
-      var box = document.getElementById('today-box');
-      if (box) {
-        var names = ['一', '二', '三', '四', '五', '六', '日'];
-        var wdNow = (new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7;
-        var lbl = document.getElementById('today-wd');
-        if (lbl) lbl.textContent = names[wdNow];
-        var list = document.getElementById('today-list');
-        if (list) {
-          list.innerHTML = '';
-          var all = document.querySelectorAll('.codecard[data-weekday]');
-          for (var j = 0; j < all.length; j++) {
-            var w = all[j].getAttribute('data-weekday');
-            if (w === '' || Number(w) !== wdNow) continue;
-            var cd = all[j].querySelector('.codeval');
-            var bn = all[j].querySelector('.benefit');
-            var li = document.createElement('li');
-            var b = document.createElement('b');
-            b.textContent = cd ? cd.textContent : '';
-            li.appendChild(b);
-            li.appendChild(document.createTextNode('　' + (bn ? bn.textContent : '')));
-            list.appendChild(li);
-          }
-          var none = document.getElementById('today-none');
-          if (none) { if (list.children.length) none.setAttribute('hidden', ''); else none.removeAttribute('hidden'); }
-        }
-      }
-
-      if (!document.querySelector('.codecard')) {
-        var empty = document.getElementById('codes-empty');
-        if (empty) empty.removeAttribute('hidden');
-      }
-    })();
-  </script>
+  <style>
+    .review-history { margin: 20px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; }
+    .review-history summary { cursor: pointer; font-weight: 650; }
+    .review-history li { overflow-wrap: anywhere; }
+    .review-history a { display:inline-block; padding-block:5px; }
+  </style>
 </Base>
