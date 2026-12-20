@@ -116,6 +116,9 @@ if (breadcrumb && breadcrumb.length) {
         ev('merchant_outbound', {
           brand: out.dataset.brand || '',
           link_type: out.dataset.linkType || 'official',
+          ...(out.dataset.region && { region: out.dataset.region }),
+          ...(out.dataset.placement && { placement: out.dataset.placement }),
+          ...(out.dataset.estimateState && { estimate_state: out.dataset.estimateState }),
         });
       }
 

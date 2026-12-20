@@ -1,0 +1,281 @@
+---
+import { DJB, djbExample, djbRules } from '../lib/djb-estimate';
+
+interface Props { today: string }
+const { today } = Astro.props;
+const rules = djbRules(today);
+const example = djbExample(today);
+---
+<section id="djb-estimate" aria-labelledby="djb-heading" data-asof={today}>
+  <div class="intro">
+    <div>
+      <div class="kicker">台灣出發 <span aria-hidden="true">→</span> 日本　/　DJB eSIM</div>
+      <h2 id="djb-heading"><span>DJB eSIM 折扣碼和點數，</span><span>哪個更省？</span></h2>
+    </div>
+    <svg aria-hidden="true" viewBox="0 0 148 74" width="130" height="65">
+      <defs><clipPath id="djb-landscape"><rect x="1" y="1" width="144" height="71" rx="36"/></clipPath></defs>
+      <g clip-path="url(#djb-landscape)">
+        <path fill="#d8ecde" d="M0 0h148v74H0z"/>
+        <circle cx="97" cy="24" r="18" fill="#fa825d"/>
+        <path fill="#338171" d="m0 62 36-12 23-27h19l16 20 32 16 22 4v12H0z"/>
+        <path fill="#fffefa" d="m46 39 13-16h19l17 21-17-8-3 7-9-10-8 11-2-8z"/>
+        <path fill="#174b42" d="M0 67q30-18 58-10t44 0q18-12 46-15v33H0z"/>
+        <path fill="#cdf18b" d="M0 69q35-5 74-2t74-10v18H0z"/>
+        <path d="M8 30h26m-9-5h19m67 10h17" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(99 44) rotate(-10)" stroke="#124236" stroke-width="1.6">
+        <path fill="#def59b" d="M0 5a5 5 0 0 1 5-5h28v22a5 5 0 0 1-5 5H0z"/>
+        <rect fill="none" x="8" y="8" width="17" height="11" rx="3"/>
+        <path fill="none" d="M13 8v4h7V8m0 11v-4h-7v4M8 14h5m7 0h5"/>
+      </g>
+    </svg>
+  </div>
+  <div class="compare">
+    <form hidden novalidate autocomplete="off" aria-label="DJB 實付試算">
+      <div class="inputs">
+        <label class="field" for="djb-price">折扣前原價
+          <span class="entry"><span>NT$</span>
+            <input id="djb-price" inputmode="numeric" required placeholder="例如 600" aria-describedby="djb-base-hint" />
+          </span>
+        </label>
+        <label class="field" for="djb-points">
+          <span data-points-label>{rules.points ? '可用點數' : '可折抵金額'}</span>
+          <span class="entry">
+            <input id="djb-points" inputmode="numeric" placeholder="選填" aria-describedby="djb-points-hint" />
+            <span data-points-unit>{rules.points ? '點' : '元'}</span>
+          </span>
+        </label>
+      </div>
+      <p id="djb-base-hint" class="hint">若官網已打折，請把折後價填在「其他方案」，避免重複折扣。</p>
+      <label class="check" hidden={!rules.coupon} data-fubon-option>
+        <input id="djb-coupon" type="checkbox" disabled={!rules.coupon} />
+        <span>已領台北富邦 9 折券，會刷指定卡
+          <small>至 {DJB.fubon.ends}，不可和點數或其他優惠併用。</small>
+        </span>
+      </label>
+      <label class="field" for="djb-other">其他方案結帳價 <span class="optional">選填</span>
+        <span class="entry"><span>NT$</span>
+          <input id="djb-other" inputmode="numeric" placeholder="同規格的促銷價或其他平台價格" />
+        </span>
+      </label>
+      <p id="djb-error" role="alert" hidden></p>
+      <button type="submit">試算實付金額</button>
+    </form>
+
+    <div class="ticket">
+      <div class="summary" role="status" aria-atomic="true">
+        <div class="total">
+          <div data-caption>試算範例 · 預估最低實付</div>
+          <strong data-total>{example.total}</strong>
+          <p data-advice>{example.advice}</p>
+        </div>
+        <dl>
+          {example.rows.map(row => <div class:list={{ best: row.best }}><dt>{row.label}</dt><dd>{row.price}</dd></div>)}
+        </dl>
+      </div>
+      <a class="js-merchant" data-brand="djb" data-link-type="official" data-region="TW"
+        data-placement="djb_estimator" data-estimate-state="unsubmitted"
+        href={DJB.product} rel="nofollow noopener" target="_blank">到 DJB 看日本 eSIM 方案 <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+
+  <div class="notes">
+    <p id="djb-points-hint">
+      <span data-points-live hidden={!rules.points}>1 點抵 NT$1，請填本次結帳可用的點數。用券可保留點數，兩者不能併用。</span>
+      <span data-points-stale hidden={rules.points}>點數規則待複核，請直接填寫結帳頁確認的可折抵金額。</span>
+      <span>商品條款於 {DJB.pointsChecked} 核對。</span>
+    </p>
+    <p data-bank-terms hidden={!rules.coupon}>富邦卡友須先註冊 DJB 會員並在官方活動頁領券。
+      <a class="js-source" data-brand="djb" data-code-id="fubon_tw" href={DJB.fubon.terms} target="_blank"
+        rel="nofollow noopener">核對富邦活動條款 ↗</a>（{DJB.fubon.checked} 核對）
+    </p>
+    <p>金額只在本頁計算，無須輸入卡號。範例非即時報價，實際資格、折抵上限和尾數依商家結帳為準。</p>
+    <noscript>以上為 {today} 的試算範例。開啟 JavaScript 即可輸入自己的金額。</noscript>
+  </div>
+</section>
+
+<script>
+  import { djbExample, djbRules, estimateDjb, type DjbField } from '../lib/djb-estimate';
+  import { todayTW } from '../lib/codes';
+
+  const root = document.querySelector<HTMLElement>('#djb-estimate')!;
+  const form = root.querySelector('form')!;
+  const fields = {
+    price: form.querySelector<HTMLInputElement>('#djb-price')!,
+    points: form.querySelector<HTMLInputElement>('#djb-points')!,
+    other: form.querySelector<HTMLInputElement>('#djb-other')!,
+  };
+  const coupon = form.querySelector<HTMLInputElement>('#djb-coupon')!;
+  const error = form.querySelector<HTMLElement>('#djb-error')!;
+  const merchant = root.querySelector<HTMLAnchorElement>('.js-merchant')!;
+  const ticket = root.querySelector<HTMLElement>('.ticket')!;
+  const receipt = root.querySelector<HTMLElement>('.summary')!;
+  const list = receipt.querySelector('dl')!;
+  const caption = receipt.querySelector('[data-caption]')!;
+  const total = receipt.querySelector('[data-total]')!;
+  const advice = receipt.querySelector('[data-advice]')!;
+  let day = root.dataset.asof!;
+  let rules = djbRules(day);
+
+  function show(result: ReturnType<typeof djbExample>, demo: boolean) {
+    caption.textContent = demo ? '試算範例 · 預估最低實付' : '你的方案 · 預估最低實付';
+    total.textContent = result.total;
+    advice.textContent = result.advice;
+    list.hidden = false;
+    list.replaceChildren(...result.rows.map(row => {
+      const pair = document.createElement('div');
+      pair.classList.toggle('best', row.best);
+      const term = document.createElement('dt');
+      const value = document.createElement('dd');
+      term.textContent = row.label;
+      value.textContent = row.price;
+      pair.append(term, value);
+      return pair;
+    }));
+    merchant.dataset.estimateState = demo ? 'unsubmitted' : 'completed';
+  }
+
+  function clearError() {
+    error.hidden = true;
+    for (const input of Object.values(fields)) {
+      input.removeAttribute('aria-invalid');
+      input.removeAttribute('aria-errormessage');
+    }
+  }
+
+  function invalid(field: DjbField, message: string) {
+    error.textContent = message;
+    error.hidden = false;
+    fields[field].setAttribute('aria-invalid', 'true');
+    fields[field].setAttribute('aria-errormessage', error.id);
+    fields[field].focus();
+  }
+
+  function edit() {
+    clearError();
+    if (list.hidden) return;
+    merchant.dataset.estimateState = 'unsubmitted';
+    caption.textContent = '你的方案 · 預估最低實付';
+    total.textContent = '—';
+    advice.textContent = '填好金額後，按「試算實付金額」查看比較結果。';
+    list.hidden = true;
+  }
+
+  function syncDay() {
+    const today = todayTW();
+    if (today === day) return;
+    day = today;
+    const next = djbRules(day);
+    if (next.coupon === rules.coupon && next.points === rules.points) return;
+    // 规则切换时避免把之前的点数当成手动输入的折抵金额。
+    if (next.points !== rules.points) fields.points.value = '';
+    rules = next;
+    if (!rules.coupon) coupon.checked = false;
+    coupon.disabled = !rules.coupon;
+    root.querySelector<HTMLElement>('[data-fubon-option]')!.hidden = !rules.coupon;
+    root.querySelector<HTMLElement>('[data-bank-terms]')!.hidden = !rules.coupon;
+    root.querySelector<HTMLElement>('[data-points-live]')!.hidden = !rules.points;
+    root.querySelector<HTMLElement>('[data-points-stale]')!.hidden = rules.points;
+    root.querySelector('[data-points-label]')!.textContent = rules.points ? '可用點數' : '可折抵金額';
+    root.querySelector('[data-points-unit]')!.textContent = rules.points ? '點' : '元';
+    clearError();
+    if (fields.price.value || fields.other.value || fields.points.value) edit();
+    else show(djbExample(day), true);
+  }
+
+  document.addEventListener('review-date-changed', syncDay);
+  form.addEventListener('input', edit);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    syncDay();
+    clearError();
+    const result = estimateDjb({
+      price: fields.price.value, points: fields.points.value,
+      other: fields.other.value, coupon: coupon.checked,
+    }, day);
+    if (result.field) {
+      edit();
+      invalid(result.field, result.error);
+      return;
+    }
+    // 首次合法提交才计数。示例、改值、跨日刷新及相同结果的重复点击均不触发。
+    const alreadyCounted = merchant.dataset.estimateState === 'completed';
+    show(result, false);
+    ticket.scrollIntoView({ block: 'nearest' });
+    if (!alreadyCounted) {
+      const tag = (window as Window & { gtag?: (...args: unknown[]) => void }).gtag;
+      tag?.('event', 'estimate_complete', {
+        brand: 'djb', region: 'TW', placement: 'djb_estimator', matched: result.matched,
+      });
+    }
+  });
+  syncDay();
+  form.hidden = false;
+</script>
+
+<style>
+  #djb-estimate {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+    margin: 24px 0;
+    padding: clamp(16px, 3vw, 26px);
+    scroll-margin-top: 12px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.55;
+  }
+  .intro, .entry, .check, .ticket :global(dl div) { display: flex; align-items: center; }
+  .intro { justify-content: space-between; gap: 12px; margin-bottom: 21px; }
+  .kicker { color: var(--accent); font-size: .78rem; font-weight: 700; letter-spacing: .075em; }
+  #djb-heading { margin: 5px 0 0; font-size: clamp(1.22rem, 3vw, 1.55rem); line-height: 1.35; text-wrap: balance; }
+  #djb-heading span { display: inline-block; }
+  .compare { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,.96fr); gap: 24px; align-items: start; }
+  .inputs { display: grid; grid-template-columns: 1.13fr 1fr; gap: 12px; }
+  .field { display: block; font-size: .9rem; font-weight: 650; min-width: 0; }
+  .entry {
+    color: var(--muted); gap: 7px; margin-top: 5px; padding: 0 11px; min-height: 46px;
+    background: var(--bg); border: 1px solid var(--line); border-radius: 9px; font-size: .86rem; font-weight: 400;
+  }
+  .entry:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .entry input { background: none; border: 0; padding: 6px 0; color: var(--fg); width: 100%; min-width: 0; font: inherit; font-size: 1rem; font-weight: 650; outline: 0; }
+  .entry input::placeholder { color: var(--muted); font-size: .85rem; font-weight: 400; opacity: 1; }
+  .optional, .hint, .notes, small { color: var(--muted); font-size: .81rem; font-weight: 400; }
+  .hint { margin: 7px 0 14px; }
+  .check { cursor: pointer; gap: 9px; align-items: flex-start; padding: 11px 12px; margin-bottom: 14px; border-radius: 10px; background: var(--accent-soft); font-size: .9rem; font-weight: 650; }
+  .check input { flex: none; width: 18px; height: 18px; accent-color: var(--accent); margin: 2px 0 0; }
+  small { display: block; color: var(--fg); font-size: .78rem; margin-top: 2px; }
+  #djb-error { background: var(--warn-soft); color: var(--fg); font-size: .9rem; margin: 10px 0 0; padding: 9px 12px; border-radius: 8px; }
+  button { cursor: pointer; border: 0; font: inherit; font-weight: 700; background: var(--accent); color: var(--card); border-radius: 10px; margin-top: 17px; width: 100%; min-height: 48px; }
+  a:focus-visible, button:focus-visible, .check input:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+  button:hover { filter: brightness(1.08); }
+  .ticket { border-radius: var(--radius); overflow: hidden; background: var(--bg-soft); scroll-margin-block: 14px; }
+  form[hidden] + .ticket { grid-column: 1 / -1; }
+  .total { background: #124c40; color: #fff; padding: 17px 20px 19px; font-size: .89rem; }
+  .total strong { display: block; font: 750 clamp(1.85rem, 4vw, 2.45rem)/1.2 Arial, sans-serif; color: #def59b; letter-spacing: -.04em; overflow-wrap: anywhere; margin-top: 4px; }
+  .total p { margin: 5px 0 0; }
+  .ticket dl { border-top: 2px dashed var(--line); margin: 0 18px; padding: 8px 0; position: relative; }
+  .ticket dl::before, .ticket dl::after { content: ''; position: absolute; width: 20px; height: 20px; top: -11px; background: var(--card); border-radius: 50%; }
+  .ticket dl::before { left: -29px; }
+  .ticket dl::after { right: -29px; }
+  .ticket :global(dl div) { justify-content: space-between; gap: 6px; font-size: .9rem; padding: 7px 0; }
+  .ticket :global(dl dd) { margin: 0; font-weight: 660; white-space: nowrap; }
+  .ticket :global(dl div + div) { border-top: 1px solid var(--line); }
+  .ticket :global(dl .best) { color: var(--accent); font-weight: 700; }
+  .ticket :global(dl .best dt::before) { content: '✓ '; }
+  .js-merchant { display: block; text-align: center; font-weight: 700; font-size: .94rem; padding: 13px 6px; border-top: 1px solid var(--line); text-underline-offset: 4px; }
+  .notes { border-top: 1px solid var(--line); margin-top: 19px; padding-top: 10px; }
+  .notes p { margin: 5px 0 0; }
+  @media (max-width: 710px) {
+    .compare { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .intro { margin-bottom: 16px; }
+    .intro svg { width: 86px; height: 48px; }
+    .inputs { gap: 9px; }
+  }
+  @media (max-width: 500px) {
+    .intro svg { display: none; }
+    #djb-estimate { margin-top: 18px; padding: 15px; }
+    .entry { padding: 0 8px; gap: 5px; }
+    .total { padding: 15px; }
+  }
+</style>

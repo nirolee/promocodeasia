@@ -44,7 +44,7 @@ function refresh() {
 }
 
 export function startReviewClock() {
-  if (!document.querySelector('[data-review-groups], [data-review-dates], [data-as-of]')) return;
+  if (!document.querySelector('[data-review-groups], [data-review-dates], [data-as-of], [data-review-date]')) return;
   refresh();
   window.addEventListener('pageshow', refresh);
   document.addEventListener('visibilitychange', refresh);

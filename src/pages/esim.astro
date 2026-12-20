@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import { BRANDS, type Code } from '../data/brands';
 import CodeCard from '../components/CodeCard.astro';
+import DjbEstimate from '../components/DjbEstimate.astro';
 import { liveCodes, todayTW, isSitewide } from '../lib/codes';
 const today = todayTW();
 const ymLabel = `${today.slice(0, 4)} 年 ${Number(today.slice(5, 7))} 月`;
@@ -31,10 +32,9 @@ const kkJapan = kkLive.filter((c) => !isSitewide(c) && /日本/.test(c.benefit +
 const KLOOK_ESIM = 'https://www.klook.com/zh-TW/esim/';
 const klookEsimHref = klook.affiliateUrl ? `${klook.affiliateUrl}?ulp=${encodeURIComponent(KLOOK_ESIM)}` : KLOOK_ESIM;
 const klookLinkType = klook.affiliateUrl ? 'affiliate' : 'official';
-const DJB_JP = 'https://en.djbcard.com/product/japan-esim-test-series/?djb-lang=zh_TW';
 
 const pageTitle = '日本 eSIM 折扣碼｜台灣站購買資格與銀行門檻 - PromoCodeAsia';
-const desc = `${ymLabel}核對紀錄。分開查看日本 eSIM 專區與全站銀行碼，依付款資格、金額門檻和官方排除項目判斷。保留舊版直購與試用資料的查核入口。`;
+const desc = `${ymLabel}核對紀錄。用 DJB 日本 eSIM 試算比較折扣碼、點數和其他方案的實付金額，再查看 Klook 與 KKday 台灣站銀行優惠的付款資格與門檻。`;
 ---
 <Base
   title={pageTitle}
@@ -42,6 +42,7 @@ const desc = `${ymLabel}核對紀錄。分開查看日本 eSIM 專區與全站�
   breadcrumb={[{ name: '首頁', url: '/' }, { name: '日本 eSIM 折扣碼', url: '/esim/' }]}>
   <h1>日本 eSIM 折扣碼：平台銀行碼與直購優惠怎麼選</h1>
   <p class="lede">台灣站資料 · <span data-review-date>{today}</span> 判定。先核對天數、總流量與支援機型，再比較同規格的結帳總價。</p>
+  <DjbEstimate today={today} />
   <div class="trust">
     <strong>全站折扣不一定包含 eSIM</strong>
     <p>只有來源明列 eSIM 的條款才放進專區。一般銀行碼另列候選，可能受商品排除、名額或最低消費影響。本站未付款或開通實測。</p>
@@ -66,20 +67,6 @@ const desc = `${ymLabel}核對紀錄。分開查看日本 eSIM 專區與全站�
   </section>
   <h2>歷史資料 · 待複核</h2>
   <p>先前記錄的 <a href="/store/airalo/">Airalo 直購折扣</a>和 <a href="/store/gigsky/">GigSky 試用條件</a> 請重新核對。當時的折抵上限和流量不代表目前方案。</p>
-  <h2>DJB：前次核對紀錄（本輪未重驗）</h2>
-  <div class="campaign">
-    <strong>當時的兩種折扣</strong>
-    <ul class="steps">
-      <li><b>會員專屬 25% 折扣</b>：官網頁首寫的，註冊登入後套用，不用輸碼。</li>
-      <li><b>早鳥折扣</b>：日本 eSIM 商品頁寫「選擇 180 天後的使用日期享 9 折、240 天後享 8 折」；提前使用要先取消原訂單重下。</li>
-      <li>結帳頁有「折價券代碼」欄，但官方頁沒公布任何代碼；紅利點數（消費滿 100 元得 1 點）和折價券不能同時用。</li>
-    </ul>
-    <p class="kv">
-      核對頁面：<a class="js-merchant" data-brand="djb" data-link-type="official" href={DJB_JP} rel="nofollow noopener" target="_blank">DJB 日本 eSIM 商品頁</a>・2026-09-23 核對，當時標價 NT$16 起；非本輪即時報價。
-      搜尋結果裡那些「DJB 折扣碼」多半是部落客或 YouTuber 的專屬碼，官方頁查不到、我們也驗不了，所以不列。
-    </p>
-  </div>
-
   <h2>eSIM 折扣碼怎麼用、不能用怎麼辦</h2>
   <ul class="steps">
     <li><b>在哪輸入</b>：Klook 在付款頁「優惠碼」欄（eSIM 專區的碼要先點「馬上領」）；KKday 在結帳頁「折扣碼」欄；DJB 在結帳頁「折價券代碼」欄。</li>
@@ -94,3 +81,14 @@ const desc = `${ymLabel}核對紀錄。分開查看日本 eSIM 專區與全站�
   </p>
 
 </Base>
+
+<style>
+  /* 只调整本页的窄屏导航，避免品牌名和三个链接在 390px 下挤成单字。 */
+  @media (max-width: 500px) {
+    :global(.topbar .wrap) { height: auto; min-height: 54px; padding-block: 10px; gap: 5px 12px; flex-wrap: wrap; }
+    :global(.topbar nav) { gap: 12px; white-space: nowrap; font-size: 13px; }
+    :global(main) { padding-top: 24px; }
+    h1 { font-size: 1.52rem; text-wrap: balance; }
+    .lede { font-size: .91rem; }
+  }
+</style>
