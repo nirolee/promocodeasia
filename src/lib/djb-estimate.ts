@@ -1,11 +1,11 @@
 import { daysSince, STALE_AFTER_DAYS, todayTW } from './codes.ts';
 
 export const DJB = {
-  product: 'https://djbcard.com/product/japan-esim-series/',
-  pointsChecked: '2026-12-20',
+  product: 'https://djbcard.com/product/japan-esim-series/?djb-lang=zh_TW',
+  pointsChecked: '2026-12-26',
   fubon: {
     terms: 'https://cardpromote.taipeifubon.com.tw/promotion/Detail?sn=C000299',
-    checked: '2026-12-20',
+    checked: '2026-12-26',
     starts: '2026-02-15',
     ends: '2026-12-31',
   },
@@ -79,8 +79,8 @@ export function estimateDjb(order: DjbOrder, day = todayTW()) {
   return { total: money(total), rows, advice, matched: direct < price } as const;
 }
 
-export function djbExample(day = todayTW()) {
-  const result = estimateDjb({ price: '600', points: '80', coupon: true, other: '' }, day);
+export function djbExample(day = todayTW(), coupon = true) {
+  const result = estimateDjb({ price: '600', points: '80', coupon, other: '' }, day);
   if ('error' in result) throw new Error(result.error);
   return result;
 }

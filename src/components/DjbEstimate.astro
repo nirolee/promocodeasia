@@ -4,7 +4,8 @@ import { DJB, djbExample, djbRules } from '../lib/djb-estimate';
 interface Props { today: string }
 const { today } = Astro.props;
 const rules = djbRules(today);
-const example = djbExample(today);
+// 靜態快取可能跨年。只有在裝置確認台北日期後，才把限時銀行券加入範例。
+const example = djbExample(today, false);
 ---
 <section id="djb-estimate" aria-labelledby="djb-heading" data-asof={today}>
   <div class="intro">
@@ -53,6 +54,7 @@ const example = djbExample(today);
           <small>至 {DJB.fubon.ends}，不可和點數或其他優惠併用。</small>
         </span>
       </label>
+      <p class="hint" role="status" data-bank-ended hidden></p>
       <label class="field" for="djb-other">其他方案結帳價 <span class="optional">選填</span>
         <span class="entry"><span>NT$</span>
           <input id="djb-other" inputmode="numeric" placeholder="同規格的促銷價或其他平台價格" />
@@ -75,7 +77,7 @@ const example = djbExample(today);
       </div>
       <a class="js-merchant" data-brand="djb" data-link-type="official" data-region="TW"
         data-placement="djb_estimator" data-estimate-state="unsubmitted"
-        href={DJB.product} rel="nofollow noopener" target="_blank">到 DJB 看日本 eSIM 方案 <span aria-hidden="true">↗</span></a>
+        href={DJB.product} rel="nofollow noopener" target="_blank">到 DJB 繁中頁核對日本 eSIM 價格 <span aria-hidden="true">↗</span></a>
     </div>
   </div>
 
@@ -85,7 +87,7 @@ const example = djbExample(today);
       <span data-points-stale hidden={rules.points}>點數規則待複核，請直接填寫結帳頁確認的可折抵金額。</span>
       <span>商品條款於 {DJB.pointsChecked} 核對。</span>
     </p>
-    <p data-bank-terms hidden={!rules.coupon}>富邦卡友須先註冊 DJB 會員並在官方活動頁領券。
+    <p data-bank-terms hidden={!rules.coupon}>本期至 {DJB.fubon.ends}。富邦卡友須先註冊 DJB 會員並在官方活動頁領券，再刷符合資格的富邦卡。
       <a class="js-source" data-brand="djb" data-code-id="fubon_tw" href={DJB.fubon.terms} target="_blank"
         rel="nofollow noopener">核對富邦活動條款 ↗</a>（{DJB.fubon.checked} 核對）
     </p>
@@ -95,7 +97,7 @@ const example = djbExample(today);
 </section>
 
 <script>
-  import { djbExample, djbRules, estimateDjb, type DjbField } from '../lib/djb-estimate';
+  import { DJB, djbExample, djbRules, estimateDjb, type DjbField } from '../lib/djb-estimate';
   import { todayTW } from '../lib/codes';
 
   const root = document.querySelector<HTMLElement>('#djb-estimate')!;
@@ -114,8 +116,8 @@ const example = djbExample(today);
   const caption = receipt.querySelector('[data-caption]')!;
   const total = receipt.querySelector('[data-total]')!;
   const advice = receipt.querySelector('[data-advice]')!;
-  let day = root.dataset.asof!;
-  let rules = djbRules(day);
+  let day = '';
+  let rules = djbRules(root.dataset.asof!);
 
   function show(result: ReturnType<typeof djbExample>, demo: boolean) {
     caption.textContent = demo ? '試算範例 · 預估最低實付' : '你的方案 · 預估最低實付';
@@ -159,16 +161,23 @@ const example = djbExample(today);
     total.textContent = '—';
     advice.textContent = '填好金額後，按「試算實付金額」查看比較結果。';
     list.hidden = true;
+    list.replaceChildren();
   }
 
   function syncDay() {
     const today = todayTW();
     if (today === day) return;
+    const initial = !day;
     day = today;
     const next = djbRules(day);
-    if (next.coupon === rules.coupon && next.points === rules.points) return;
-    // 规则切换时避免把之前的点数当成手动输入的折抵金额。
-    if (next.points !== rules.points) fields.points.value = '';
+    root.dataset.asof = day;
+    const ended = root.querySelector<HTMLElement>('[data-bank-ended]')!;
+    ended.hidden = day <= DJB.fubon.ends;
+    ended.textContent = ended.hidden ? '' : '台北富邦本期 9 折券已於 ' + DJB.fubon.ends +
+      ' 到期，本次不計入。請按結帳頁重新確認可折抵的金額。';
+    if (!initial && next.coupon === rules.coupon && next.points === rules.points) return;
+    // 銀行活動贈點也可能在年底到期。保留兩個報價，請使用者重新確認可用折抵。
+    if (next.points !== rules.points || (rules.coupon && !next.coupon)) fields.points.value = '';
     rules = next;
     if (!rules.coupon) coupon.checked = false;
     coupon.disabled = !rules.coupon;
@@ -184,6 +193,9 @@ const example = djbExample(today);
   }
 
   document.addEventListener('review-date-changed', syncDay);
+  window.addEventListener('pageshow', syncDay);
+  // 背景分頁的午夜計時器可能延遲，必須在共用的商家點擊統計之前更新。
+  merchant.addEventListener('click', syncDay);
   form.addEventListener('input', edit);
   form.addEventListener('submit', event => {
     event.preventDefault();
@@ -204,9 +216,11 @@ const example = djbExample(today);
     ticket.scrollIntoView({ block: 'nearest' });
     if (!alreadyCounted) {
       const tag = (window as Window & { gtag?: (...args: unknown[]) => void }).gtag;
-      tag?.('event', 'estimate_complete', {
-        brand: 'djb', region: 'TW', placement: 'djb_estimator', matched: result.matched,
-      });
+      try {
+        tag?.('event', 'estimate_complete', {
+          brand: 'djb', region: 'TW', placement: 'djb_estimator', matched: result.matched,
+        });
+      } catch { /* 停用統計不影響試算或商家連結。 */ }
     }
   });
   syncDay();

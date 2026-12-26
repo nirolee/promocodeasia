@@ -3,11 +3,20 @@ import assert from 'node:assert/strict';
 import { DJB, djbExample, djbRules, estimateDjb } from '../src/lib/djb-estimate.ts';
 import { todayTW } from '../src/lib/codes.ts';
 
-const checked = '2026-12-20';
+const checked = '2026-12-26';
 const quote = (change = {}, day = checked) =>
   estimateDjb({ price: '600', points: '80', coupon: true, other: '', ...change }, day);
 
-test('DJB 官方範例分開計算折價券與點數，不能折上折', () => {
+test('台灣站商家連結指定繁中，靜態範例不預先套用限時券', () => {
+  const target = new URL(DJB.product);
+  assert.equal(target.origin, 'https://djbcard.com');
+  assert.equal(target.pathname, '/product/japan-esim-series/');
+  assert.deepEqual([...target.searchParams], [['djb-lang', 'zh_TW']]);
+  assert.deepEqual(djbExample(checked, false), quote({coupon: false}));
+  assert.doesNotMatch(JSON.stringify(djbExample(checked, false)), /富邦|9 折/);
+});
+
+test('DJB 試算範例分開計算折價券與點數，不能折上折', () => {
   assert.deepEqual(quote(), djbExample(checked));
   assert.deepEqual(quote().rows.map(r => r.price), ['NT$600', 'NT$540', 'NT$520']);
   assert.deepEqual(quote().rows.filter(r => r.best).map(r => r.label), ['用 80 點']);
@@ -49,14 +58,14 @@ test('台北時區的最後一秒仍能用券，過期和待複核不靠重新�
   const end = todayTW(new Date('2026-12-31T15:59:59Z'));
   const after = todayTW(new Date('2026-12-31T16:00:00Z'));
   assert.equal(DJB.fubon.ends, end);
-  assert.equal(djbRules('2026-12-19').coupon, false);
+  assert.equal(djbRules('2026-12-25').coupon, false);
   assert.equal(quote({points:''}, end).total, 'NT$540');
   assert.deepEqual(djbRules(after), {coupon:false, points:true});
   assert.equal(quote({points:''}, after).total, 'NT$600');
   assert.equal(quote({}, after).total, 'NT$520');
-  assert.equal(djbRules('2027-01-19').points, true);
-  assert.deepEqual(djbRules('2027-01-20'), {coupon:false, points:false});
-  const manual = quote({}, '2027-01-20');
+  assert.equal(djbRules('2027-01-25').points, true);
+  assert.deepEqual(djbRules('2027-01-26'), {coupon:false, points:false});
+  const manual = quote({}, '2027-01-26');
   assert.doesNotMatch(JSON.stringify(manual), /點數|富邦|9 折/);
   assert.match(manual.advice, /折抵金/);
 });

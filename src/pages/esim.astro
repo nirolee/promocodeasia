@@ -5,7 +5,6 @@ import CodeCard from '../components/CodeCard.astro';
 import DjbEstimate from '../components/DjbEstimate.astro';
 import { liveCodes, todayTW, isSitewide } from '../lib/codes';
 const today = todayTW();
-const ymLabel = `${today.slice(0, 4)} 年 ${Number(today.slice(5, 7))} 月`;
 
 const klook = BRANDS.find((b) => b.slug === 'klook')!;
 const kkday = BRANDS.find((b) => b.slug === 'kkday')!;
@@ -33,14 +32,14 @@ const KLOOK_ESIM = 'https://www.klook.com/zh-TW/esim/';
 const klookEsimHref = klook.affiliateUrl ? `${klook.affiliateUrl}?ulp=${encodeURIComponent(KLOOK_ESIM)}` : KLOOK_ESIM;
 const klookLinkType = klook.affiliateUrl ? 'affiliate' : 'official';
 
-const pageTitle = '日本 eSIM 折扣碼｜台灣站購買資格與銀行門檻 - PromoCodeAsia';
-const desc = `${ymLabel}核對紀錄。用 DJB 日本 eSIM 試算比較折扣碼、點數和其他方案的實付金額，再查看 Klook 與 KKday 台灣站銀行優惠的付款資格與門檻。`;
+const pageTitle = '日本 eSIM 折扣碼｜DJB 實付試算與台灣銀行優惠 - PromoCodeAsia';
+const desc = '輸入 DJB 日本 eSIM 原價、可用點數與其他方案結帳價，試算哪個更省。另整理 Klook、KKday 台灣站的銀行優惠、適用商品與最低消費。';
 ---
 <Base
   title={pageTitle}
   description={desc}
   breadcrumb={[{ name: '首頁', url: '/' }, { name: '日本 eSIM 折扣碼', url: '/esim/' }]}>
-  <h1>日本 eSIM 折扣碼：平台銀行碼與直購優惠怎麼選</h1>
+  <h1>日本 eSIM 折扣碼與 DJB 實付試算</h1>
   <p class="lede">台灣站資料 · <span data-review-date>{today}</span> 判定。先核對天數、總流量與支援機型，再比較同規格的結帳總價。</p>
   <DjbEstimate today={today} />
   <div class="trust">
