@@ -1,0 +1,108 @@
+---
+import '../styles/price-tools.css';
+const modes = [['simple','打幾折'],['stack','折上折'],['compare','兩券比較'],['bundle','買送優惠'],['reverse','回推原價'],['reward','刷卡回饋']];
+const examples = [['75',750],['8',800],['85',850],['9',900],['95',950]] as const;
+---
+<section class="money-tool" id="discount" aria-label="購物折扣試算">
+  <div class="mode-list" hidden role="group" aria-label="計算方式">
+    {modes.map(([key,label])=><button type="button" data-mode={key} aria-pressed={key==='simple'?'true':'false'}>{label}</button>)}
+  </div>
+  <div class="tool-split">
+    <form autocomplete="off" novalidate hidden>
+      <label><span data-price-label>商品原價（NT$）</span><input name="price" value="1200" inputmode="decimal" required /></label>
+      <div data-for="simple stack compare reverse">
+        <label>折數（85 折 = 付 85%）<input name="rate" value="85" inputmode="decimal" /></label>
+        <div class="rate-list" role="group" aria-label="常用折數">
+          {examples.map(([num])=><button type="button" data-rate={num} aria-pressed={num==='85'?'true':'false'}>{num} 折</button>)}
+        </div>
+      </div>
+      <label data-for="stack" hidden>第二次折數<input name="again" value="9" inputmode="decimal"/></label>
+      <div data-for="compare" hidden>
+        <label>A 券最多折（留空不限）<input name="cap" value="100" inputmode="decimal"/></label>
+        <div class="tool-pair">
+          <label>B 券滿多少<input name="min" value="1000" inputmode="decimal"/></label>
+          <label>B 券折多少<input name="off" value="150" inputmode="decimal"/></label>
+        </div>
+      </div>
+      <label data-for="bundle" hidden>同價商品活動<select name="bundle">
+        <option value="one">買一送一</option><option value="two">買二送一</option>
+        <option value="half">第二件半價</option><option value="six">第二件六折</option>
+      </select></label>
+      <div data-for="reward" hidden>
+        <div class="tool-pair">
+          <label>回饋率（%）<input name="reward" value="3" inputmode="decimal"/></label>
+          <label>剩餘上限（元）<input name="rewardCap" inputmode="decimal" placeholder="不限"/></label>
+        </div>
+      </div>
+      <button class="tool-submit" type="submit">計算結果</button>
+    </form>
+    <div class="tool-ticket" role="status" aria-live="polite" aria-atomic="true">
+      <div data-label>試算範例 · 折後實付</div>
+      <strong data-value>NT$1,020</strong>
+      <div class="saving-bar" aria-hidden="true"><i style="width:85%"></i></div>
+      <dl data-lines><div><dt>原價</dt><dd>NT$1,200</dd></div><div><dt>現省</dt><dd>NT$180（15%）</dd></div></dl>
+      <p data-tip>原價 NT$1,200 × 85% = NT$1,020。</p>
+    </div>
+  </div>
+  <p class="fine-print">金額只在這台裝置計算。每一步四捨五入至分，實際取整、稅費及可折抵範圍請以結帳頁為準。</p>
+  <noscript>開啟 JavaScript 即可換算自己的金額，也可直接查下方折數表。</noscript>
+</section>
+<section class="deal-guide">
+  <h2>85 折怎麼算？9 折省多少？</h2>
+  <p>85 折是付原價的 85%，省 15%。用手機計算機輸入「原價 × 0.85」即可。以下用同一筆 NT$1,000 比較。</p>
+  <table><thead><tr><th>折數</th><th>乘數</th><th>實付</th><th>省下</th></tr></thead>
+    <tbody>{examples.map(([r,c])=><tr><th>{r} 折</th><td>× {(c/1000).toFixed(2)}</td><td>{c} 元</td><td>{1000-c} 元</td></tr>)}</tbody>
+  </table>
+  <details><summary>8 折再 9 折，等於幾折？</summary><p>1,000 × 0.8 × 0.9 = 720 元，等於 72 折。第二次折的是 800 元，並非再從原價減 100 元。</p></details>
+  <details><summary>第二件半價和買二送一，哪個划算？</summary><p>單件 300 元時，第二件半價共付 450 元，平均 225 元。買二送一共付 600 元，平均 200 元。只需要兩件時，第二件半價的總支出少 150 元。</p></details>
+  <details><summary>折價券有上限，怎麼選？</summary><p>假設 1,200 元打 85 折但最多折 100 元，實付 1,100 元。滿千折 150 元的券實付 1,050 元。兩張只能擇一時，滿額券少付 50 元。</p></details>
+  <p>查商家限制：<a href="/store/kkday/">KKday</a> · <a href="/store/klook/">Klook</a> · <a href="/store/iherb/">iHerb</a> · <a href="/store/agoda/#agoda-cards">Agoda 信用卡</a> · <a href="/esim/#djb-estimate">日本 eSIM</a></p>
+</section>
+<script>
+  import { savings, cash, rate } from '../lib/savings.mjs';
+  const root=document.querySelector<HTMLElement>('#discount')!;
+  const form=root.querySelector('form')!;
+  const field=(name:string)=>form.elements.namedItem(name) as HTMLInputElement;
+  const set=(name:string,text:string)=>root.querySelector('[data-'+name+']')!.textContent=text;
+  let mode='simple', counted=false;
+  function render(demo=false){
+    const x=savings(mode,Object.fromEntries(new FormData(form)));
+    const list=root.querySelector('dl')!;
+    const bar=root.querySelector<HTMLElement>('.saving-bar')!;
+    list.replaceChildren();
+    bar.hidden=!!x.error;
+    for(const btn of root.querySelectorAll<HTMLButtonElement>('[data-rate]'))
+      btn.setAttribute('aria-pressed',String(rate(field('rate').value)===rate(btn.dataset.rate)));
+    if(x.error){set('label','請檢查輸入');set('value','—');set('tip',x.error);return false;}
+    set('label',(demo?'試算範例 · ':'')+x.label);
+    set('value',x.value);set('tip',x.tip);
+    bar.querySelector('i')!.style.width=(100*x.fraction)+'%';
+    for(const [name,value] of [...x.lines,[mode==='reward'?'回饋占比':'省下',mode==='reward'?x.percent:cash(x.saved)+'（'+x.percent+'）']]){
+      const row=document.createElement('div');
+      for(const [tag,text] of [['dt',name],['dd',value]]){const el=document.createElement(tag);el.textContent=text;row.append(el)}
+      list.append(row);
+    }
+    return true;
+  }
+  function selectMode(next:string){
+    mode=next; counted=false;
+    for(const btn of root.querySelectorAll<HTMLButtonElement>('[data-mode]'))btn.setAttribute('aria-pressed',String(btn.dataset.mode===mode));
+    for(const item of root.querySelectorAll<HTMLElement>('[data-for]'))item.hidden=!item.dataset.for!.split(' ').includes(mode);
+    const labels:Record<string,string>={reverse:'折後金額',bundle:'每件原價',reward:'合資格刷卡金額'};
+    set('price-label',(labels[mode] || '商品原價')+'（NT$）');
+    render();
+  }
+  root.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(btn=>btn.onclick=()=>selectMode(btn.dataset.mode!));
+  root.querySelectorAll<HTMLButtonElement>('[data-rate]').forEach(btn=>btn.onclick=()=>{field('rate').value=btn.dataset.rate!;counted=false;render()});
+  form.oninput=()=>{counted=false;render()};
+  form.onsubmit=e=>{
+    e.preventDefault();
+    if(render()&&!counted){
+      counted=true;
+      try{(window as any).gtag?.('event','estimate_complete',{brand:'discount',region:'TW',placement:mode})}catch{}
+    }
+    root.querySelector('.tool-ticket')!.scrollIntoView({block:'nearest'});
+  };
+  root.querySelector<HTMLElement>('.mode-list')!.hidden=false;
+  form.hidden=false;render(true);
+</script>

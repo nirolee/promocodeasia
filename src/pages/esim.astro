@@ -32,16 +32,22 @@ const KLOOK_ESIM = 'https://www.klook.com/zh-TW/esim/';
 const klookEsimHref = klook.affiliateUrl ? `${klook.affiliateUrl}?ulp=${encodeURIComponent(KLOOK_ESIM)}` : KLOOK_ESIM;
 const klookLinkType = klook.affiliateUrl ? 'affiliate' : 'official';
 
-const pageTitle = '日本 eSIM 折扣碼｜DJB 實付試算與台灣銀行優惠 - PromoCodeAsia';
-const desc = '輸入 DJB 日本 eSIM 原價、可用點數與其他方案結帳價，試算哪個更省。另整理 Klook、KKday 台灣站的銀行優惠、適用商品與最低消費。';
+const pageTitle = 'DJB eSIM 折扣碼｜日本上網早鳥、點數與實付比較 - PromoCodeAsia';
+const desc = '輸入 DJB 日本 eSIM 原價、早鳥價、可用點數與其他平台手續費，比較實付和每日成本。另整理 Klook、KKday 台灣站的銀行優惠、適用商品與最低消費。';
 ---
 <Base
   title={pageTitle}
   description={desc}
   breadcrumb={[{ name: '首頁', url: '/' }, { name: '日本 eSIM 折扣碼', url: '/esim/' }]}>
-  <h1>日本 eSIM 折扣碼與 DJB 實付試算</h1>
+  <h1>DJB eSIM 折扣碼與日本上網實付試算</h1>
   <p class="lede">台灣站資料 · <span data-review-date>{today}</span> 判定。先核對天數、總流量與支援機型，再比較同規格的結帳總價。</p>
   <DjbEstimate today={today} />
+  <section class="trust">
+    <h2>早鳥價和折扣碼怎麼比？</h2>
+    <p>假設相同的日本 5 天方案，原價 NT$600，早鳥結帳 NT$515，另一平台 NT$510 加 NT$30 手續費。比較的是 515 和 540 元，前者每天少付 5 元。金額僅為範例。</p>
+    <p>每日 1 GB 和全程 5 GB 的可用時段不同。先比天數起算點、流量用完後的速度、熱點分享及退費條件，再看價格。已套用的早鳥價不再乘一次折扣。</p>
+    <p><a href="/store/airalo/">查 Airalo 優惠</a> · <a href="/discount-value/#discount">計算不同折數</a> · <a href="/store/agoda/#agoda-cards">比較日本住宿刷卡價</a></p>
+  </section>
   <div class="trust">
     <strong>全站折扣不一定包含 eSIM</strong>
     <p>只有來源明列 eSIM 的條款才放進專區。一般銀行碼另列候選，可能受商品排除、名額或最低消費影響。本站未付款或開通實測。</p>

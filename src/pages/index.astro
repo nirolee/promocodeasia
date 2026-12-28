@@ -10,7 +10,7 @@ const initials = (s: string) => s.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperC
 ---
 <Base
   title="台灣與香港優惠碼查詢｜按地區、付款資格和核對日期篩選 - PromoCodeAsia"
-  description="查 iHerb、Klook 等品牌的台港折扣條件和官方出處。近期核對的條款與待複核舊碼分開列，iHerb 台灣站可試算首購及滿額折扣。">
+  description="查台港優惠碼與官方出處。用打折計算機比較折數和滿額券，試算日本 eSIM、Agoda 訂房與 iHerb 台灣站的實付金額。">
   <h1>先看資格，再選優惠碼</h1>
   <p class="lede">依地區與券碼計算組數。核對的是官方條款，名額和實際折扣要到結帳時確認。</p>
   <ReviewSummary codes={allCodes} today={today} />
@@ -36,17 +36,23 @@ const initials = (s: string) => s.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperC
       <div class="row">
         <div class="avatar">省</div>
         <div>
-          <div class="nm">折數大，不一定省得多</div>
-          <div class="tag">85 折 vs 滿額折：真實條款計算圖、湊單支出與金額試算</div>
+          <div class="nm">打折計算機</div>
+          <div class="tag">85 折、9 折、折上折、滿額券與買送優惠</div>
         </div>
       </div>
+    </a>
+    <a class="brandcard" href="/store/agoda/#agoda-cards">
+      <div class="row"><div class="avatar">宿</div><div>
+        <div class="nm">Agoda 信用卡優惠</div>
+        <div class="tag">玉山與富邦 Mastercard 門檻、上限與含稅房價比較</div>
+      </div></div>
     </a>
     <a class="brandcard" href="/esim/">
       <div class="row">
         <div class="avatar">JP</div>
         <div>
           <div class="nm">日本 eSIM 折扣碼</div>
-          <div class="tag">分開查看 eSIM 專區、銀行門檻與歷史記錄</div>
+          <div class="tag">比較 DJB 早鳥價、點數和其他方案的每日成本</div>
         </div>
       </div>
     </a>

@@ -20,7 +20,7 @@ export function djbRules(day = todayTW()) {
   };
 }
 
-export type DjbOrder = { price: string; points: string; other: string; coupon: boolean };
+export type DjbOrder = { price: string; points: string; other: string; coupon: boolean; days?:string; early?:string; fee?:string };
 export type DjbField = Exclude<keyof DjbOrder, 'coupon'>;
 
 function amount(input: string) {
@@ -37,7 +37,14 @@ export function estimateDjb(order: DjbOrder, day = todayTW()) {
   const rules = djbRules(day);
   const price = amount(order.price);
   const available = amount(order.points) ?? 0;
-  const other = amount(order.other);
+  const early = amount(order.early ?? '');
+  const days = amount(order.days ?? '');
+  const fee = amount(order.fee ?? '') ?? 0;
+  const quote = amount(order.other);
+  const other = quote === null ? null : quote + fee;
+  if (days !== null && (!Number.isInteger(days) || days < 1 || days > 365)) return {field:'days',error:'上網天數請填 1 到 365 的整數。'} as const;
+  if (Number.isNaN(early)) return {field:'early',error:'早鳥或會員價請填台幣整數，或留空。'} as const;
+  if (Number.isNaN(fee) || (fee && quote === null)) return {field:'fee',error:'請先填其他平台報價，手續費限非負整數。'} as const;
   if (!price) return { field: 'price', error: '請填折扣前的原價，限 1 至 999,999 元的整數。' } as const;
   if (Number.isNaN(available)) return { field: 'points', error: '請填 0 至 999,999 的整數，或留空。' } as const;
   if (Number.isNaN(other)) return { field: 'other', error: '請填其他方案的整數金額，限 0 至 999,999 元，或留空。' } as const;
@@ -46,7 +53,7 @@ export function estimateDjb(order: DjbOrder, day = todayTW()) {
   const voucher = order.coupon && rules.coupon ? price * 9 / 10 : null;
   const used = Math.min(price, available);
   const redeemed = used ? price - used : null;
-  const direct = Math.min(price, voucher ?? price, redeemed ?? price);
+  const direct = Math.min(price, voucher ?? price, redeemed ?? price, early ?? price);
   const total = Math.min(direct, other ?? price);
   const units = rules.points ? numberFormat.format(used) + ' 點' : money(used) + ' 折抵金';
   const pointsLabel = rules.points ? '點數' : '折抵金';
@@ -58,6 +65,8 @@ export function estimateDjb(order: DjbOrder, day = todayTW()) {
     advice = redeemed === direct && voucher !== direct
       ? '兩邊同價，選其他方案可' + retain + '。'
       : '兩邊實付相同，再比較熱點分享、限速和退費條件。';
+  } else if (early === direct) {
+    advice = '早鳥或會員價已含折扣，不再疊券或扣點。' + (other !== null ? '比其他平台少付 ' + money(other-direct) + '。' : '比原價少付 ' + money(price-direct) + '。');
   } else if (voucher === direct) {
     advice = redeemed === voucher
       ? '用券和' + pointsLabel + '同價，建議用券' + retain + '。'
@@ -73,10 +82,12 @@ export function estimateDjb(order: DjbOrder, day = todayTW()) {
     { label: 'DJB 原價', value: price },
     { label: '富邦 9 折券', value: voucher },
     { label: rules.points ? '用 ' + units : '使用折抵金', value: redeemed },
-    { label: '其他方案', value: other },
+    { label: 'DJB 早鳥或會員價', value: early },
+    { label: fee ? '其他平台含手續費' : '其他方案', value: other },
   ].flatMap(({ label, value }) => value === null ? [] : [{ label, price: money(value), best: value === total }]);
 
-  return { total: money(total), rows, advice, matched: direct < price } as const;
+  const daily = days ? days + ' 天 · 平均每天 ' + money(total / days) : '';
+  return { total: money(total), daily, rows, advice, matched: direct < price } as const;
 }
 
 export function djbExample(day = todayTW(), coupon = true) {

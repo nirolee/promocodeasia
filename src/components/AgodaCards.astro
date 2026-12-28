@@ -1,0 +1,99 @@
+---
+import '../styles/price-tools.css';
+import { channels,checked,bookUntil } from '../lib/agoda';
+---
+<section id="agoda-cards" class="money-tool" aria-labelledby="bank-heading">
+  <h2 id="bank-heading">玉山、台北富邦怎麼比？</h2>
+  <p class="fine-print"><a href="#hotel-usd" hidden>看美元折抵上限 ↓　</a><a href="#hotel-twd" hidden>直接比含稅總價 ↓</a></p>
+  <p>先用美元看稅前房費的折抵上限，再用兩個專屬入口顯示的台幣總價比實付。只比較台灣發行的指定 Mastercard 卡，不需要卡號。</p>
+  <p class="fine-print">條款快照 · {checked} 核對。訂房期間 2026-04-01 至 {bookUntil}，玉山入住至 2027-06-30，台北富邦入住至 2027-12-31。</p>
+  <table class="rule-table">
+    <caption>指定預付住宿 · 金額單位為美元</caption>
+    <thead><tr><th>銀行與卡別</th><th>門檻</th><th>最高折抵</th><th>每筆上限</th></tr></thead>
+    <tbody>{channels.map(c=><tr><th>{c.bank}<small>{c.tier}</small></th><td>{c.min??'另核對'}</td><td>{c.rate}%</td><td>{c.cap}</td></tr>)}</tbody>
+  </table>
+  <p class="fine-print">台北富邦活動表未列這兩類卡的最低金額，請在專屬入口核對。玉山 U Bear、雙幣卡、星宇商務鈦金卡、蘭城新月聯名卡及商務、企業、公司卡不適用此表。</p>
+  <p class="fine-print">請從卡友專屬入口選指定預繳房型，以符合條件的卡全額付款。玉山需選適用標籤、手動輸入卡號並用新台幣即時付款。折扣不含稅費與服務費，不與其他優惠併用，海外交易費另計。</p>
+  <p class="fine-print">到銀行核對並從活動頁進入訂房：
+    <a class="js-source" data-brand="agoda" data-code-id="esun_mc" href="https://www.esunbank.com/zh-tw/personal/credit-card/discount/shopinfo?sno=3300" target="_blank" rel="noopener">玉山 Mastercard 條款 ↗</a> ·
+    <a class="js-source" data-brand="agoda" data-code-id="fubon_mc" href="https://cardpromote.taipeifubon.com.tw/promotion/Detail?sn=C000296" target="_blank" rel="noopener">台北富邦條款 ↗</a>
+  </p>
+  <p class="quote-output" data-status role="status">以上是查核當日資料，請先確認訂房及入住日期。</p>
+  <form id="hotel-usd" data-banks hidden autocomplete="off" novalidate>
+    <h3>① 看稅前房費可折多少</h3>
+    <div class="tool-pair">
+      <label>可折房費（US$）<input inputmode="decimal" required name="room" placeholder="例如 400" /></label>
+      <label>入住日期<input type="date" name="stay" required /></label>
+    </div>
+    <button class="tool-submit" type="submit">比較卡別上限</button>
+    <div data-caps aria-live="polite"></div>
+    <p class="fine-print">假設合資格房價 US$400，玉山世界卡按 12% 算得 US$48，受上限限制最多折 US$45，等效折抵 11.25%。此為算例，不是現場報價。</p>
+  </form>
+  <form id="hotel-twd" data-quotes autocomplete="off" novalidate hidden>
+    <h3>② 哪個入口實付更低？</h3>
+    <p>同飯店、同日期、同房型與早餐，確認取消條件相同。輸入兩邊已折抵的含稅總額，若有不同的手續費請先加上。</p>
+    <div class="tool-pair">
+      <label>玉山總額（NT$）<input name="esun" inputmode="decimal" placeholder="例如 8,680" /></label>
+      <label>富邦總額（NT$）<input name="fubon" inputmode="decimal" placeholder="例如 8,520" /></label>
+    </div>
+    <button class="tool-submit" type="submit">比較實付差額</button>
+    <p role="status" class="quote-output" data-diff hidden></p>
+  </form>
+  <p class="fine-print">比完再回到 <a href="#bank-heading">銀行專屬入口 ↑</a></p>
+  <p class="fine-print">本站不代訂、不蒐集卡號。若付款前未顯示折抵，請勿把試算當成已享優惠。<a href="/discount-value/#discount">另算信用卡回饋</a></p>
+</section>
+<script>
+  import { bankState,compareCards,quoteDifference } from '../lib/agoda';
+  import { todayTW } from '../lib/codes';
+  import { cents,cash } from '../lib/savings.mjs';
+  const root=document.querySelector<HTMLElement>('#agoda-cards')!;
+  const banks=root.querySelector<HTMLFormElement>('[data-banks]')!;
+  const quotes=root.querySelector<HTMLFormElement>('[data-quotes]')!;
+  const caps=root.querySelector<HTMLElement>('[data-caps]')!;
+  const diff=root.querySelector<HTMLElement>('[data-diff]')!;
+  const stay=banks.querySelector<HTMLInputElement>('[name=stay]')!;
+  let last='', counted=new Set<string>();
+  function log(placement:string){
+    if(counted.has(placement))return;
+    counted.add(placement);
+    try{(window as any).gtag?.('event','estimate_complete',{brand:'agoda',region:'TW',placement})}catch{}
+  }
+  function sync(){
+    const day=todayTW();
+    if(day===last)return;
+    last=day;
+    const state=bankState(day);
+    root.querySelector<HTMLAnchorElement>('a[href="#hotel-usd"]')!.hidden=state!=='checked';
+    banks.hidden=state!=='checked';stay.min=day;
+    caps.replaceChildren();
+    root.querySelector('[data-status]')!.textContent=state==='checked'?'按台灣日期核對訂房期間。僅估上限，實際卡別、額度及匯率由訂房頁確認。':state==='review'?'條款已超過查核期限，暫停推估。下方仍可比較兩邊的實際報價。':'本期訂房活動不在有效期內。上表為歷史資料，下方可比較最新報價。';
+  }
+  quotes.hidden=false;
+  root.querySelector<HTMLAnchorElement>('a[href="#hotel-twd"]')!.hidden=false;
+  sync();document.addEventListener('review-date-changed',sync);window.addEventListener('pageshow',sync);
+  banks.oninput=()=>{caps.replaceChildren();counted.delete('agoda_cap')};
+  quotes.oninput=()=>{diff.hidden=true;counted.delete('agoda_total')};
+  banks.onsubmit=e=>{
+    e.preventDefault();sync();if(banks.hidden)return;
+    const room=cents(new FormData(banks).get('room'));
+    const result=room&&compareCards(room,stay.value,last);
+    if(!result){caps.textContent='請填有效稅前美元金額和今天起的入住日期。';return;}
+    const dl=document.createElement('dl');
+    for(const {card,discount,reason} of result){
+      const row=document.createElement('div'),label=document.createElement('dt'),v=document.createElement('dd');
+      label.textContent=card.bank+' '+card.tier;
+      v.textContent=discount===null?reason:'最多折 '+cash(discount,'US$')+(card.min===null?'（門檻另核對）':'');
+      row.append(label,v);dl.append(row);
+    }
+    caps.replaceChildren(dl);log('agoda_cap');
+  };
+  quotes.onsubmit=e=>{
+    e.preventDefault();
+    const data=new FormData(quotes);
+    const r=quoteDifference(cents(data.get('esun')),cents(data.get('fubon')));
+    diff.hidden=false;
+    if(!r){diff.textContent='兩個欄位都要填大於零的台幣總額，最多兩位小數。';return;}
+    diff.textContent=r.difference?r.winner+'入口少付 '+cash(r.difference)+'，請再次核對是否可免費取消。':'同價，優先比較取消條件與手續費。';
+    log('agoda_total');
+  };
+</script>

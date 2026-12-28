@@ -1,0 +1,57 @@
+.money-tool,.deal-guide {
+  --deep:#103d32; --lime:#d6f38e;
+  font:16px/1.6 system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;
+  color:var(--fg);margin:24px 0 32px;
+}
+.money-tool {padding:clamp(15px,3vw,28px);background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+.money-tool [hidden],.deal-guide [hidden]{display:none!important}
+.money-tool :is(h2,h3,p),.deal-guide p {margin:0 0 12px}
+.money-tool h2 {font-size:clamp(21px,3vw,26px);line-height:1.4;letter-spacing:-.02em}
+.money-tool h3 {font-size:18px;margin-top:25px}
+.money-tool :is(input,select,button) {font:inherit;min-width:0;min-height:44px;border-radius:9px;color:var(--fg);border:1px solid var(--line);background:var(--card)}
+.money-tool button {cursor:pointer;font-size:15px;font-weight:650}
+.money-tool :is(input,select) {display:block;width:100%;margin-top:5px;font-size:17px;font-weight:550;padding:10px 12px;font-variant-numeric:tabular-nums}
+.money-tool :is(input,select,button):focus-visible {outline:3px solid var(--accent);outline-offset:2px}
+.money-tool label {display:block;min-width:0;font-size:14px;font-weight:650;margin-bottom:13px}
+.money-tool .mode-list,.money-tool .rate-list {display:grid;gap:5px}
+.money-tool .mode-list {grid-template-columns:repeat(6,1fr);margin-bottom:20px;border-bottom:1px solid var(--line);padding-bottom:15px}
+.money-tool .rate-list {grid-template-columns:repeat(5,1fr);margin:-4px 0 16px}
+.money-tool :is(.rate-list,.mode-list) button {border-color:transparent;background:var(--bg-soft);padding:5px}
+.money-tool button[aria-pressed=true],.money-tool button.tool-submit {background:var(--deep);color:white}
+.money-tool .rate-list button[aria-pressed=true] {background:var(--lime);color:var(--deep)}
+.money-tool .tool-submit {width:100%;border:none;font-size:16px;min-height:48px}
+.money-tool button:hover {border-color:var(--accent)}
+.money-tool .tool-submit:hover {background:#176248}
+.money-tool .tool-split,.money-tool .tool-pair {display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+.money-tool .tool-pair {gap:10px}
+.money-tool .tool-split>* {min-width:0}
+.money-tool .tool-ticket {background:var(--deep);color:#fff;border-radius:13px;overflow-wrap:anywhere;align-self:stretch;padding:clamp(17px,3vw,26px);font-variant-numeric:tabular-nums;scroll-margin:15px}
+.money-tool .tool-ticket strong {display:block;color:var(--lime);font-size:clamp(28px,4.5vw,42px);line-height:1.25;margin:8px 0 18px;letter-spacing:-.04em}
+.money-tool .saving-bar {height:9px;background:var(--lime);border-radius:9px;overflow:hidden}
+.money-tool .saving-bar i {height:100%;display:block;background:#62a99a}
+.money-tool dl {margin:16px 0}
+.money-tool dl div {display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;padding:4px 0;font-size:15px}
+.money-tool dd {margin:0 0 0 auto;font-weight:650}
+.money-tool .tool-ticket p {font-size:14px;margin:0;padding-top:14px;border-top:1px dashed #fff7;color:#e3efe3}
+.money-tool .fine-print,.deal-guide .fine-print {font-size:14px;line-height:1.65;color:var(--muted);margin:14px 0 0}
+.money-tool .fine-print a,.deal-guide a {color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.money-tool .tool-pair input,.money-tool select {box-sizing:border-box}
+.money-tool .rule-table,.deal-guide table {width:100%;border-collapse:collapse;margin:15px 0;font-size:15px;font-variant-numeric:tabular-nums}
+.money-tool .rule-table :is(th,td),.deal-guide table :is(th,td) {padding:12px 8px;border:0;border-bottom:1px solid var(--line);text-align:right}
+.money-tool .rule-table th:first-child,.deal-guide table th:first-child {text-align:left}
+.money-tool .rule-table thead,.deal-guide table thead {background:var(--accent-soft);color:var(--accent)}
+.money-tool .rule-table small {display:block;font-weight:400}
+.money-tool .quote-output {border-left:4px solid var(--accent);background:var(--accent-soft);padding:14px;margin-top:12px;color:var(--fg)}
+.deal-guide details {border-bottom:1px solid var(--line);padding:14px 0}
+.deal-guide summary {cursor:pointer;font-weight:650}
+.deal-guide details p {margin:10px 0 0}
+@media(max-width:680px){
+ .money-tool .tool-split {grid-template-columns:100%;gap:16px}
+ .money-tool .mode-list {grid-template-columns:repeat(3,1fr);margin-bottom:14px}
+ .money-tool button {font-size:14px}
+ .money-tool .rule-table,.deal-guide table {font-size:13px}
+ .money-tool .rule-table :is(th,td),.deal-guide table :is(th,td){padding:10px 3px}
+ .money-tool .rule-table small {font-size:12px}
+ .money-tool .rate-list button {font-size:13px;padding:3px}
+ .money-tool input {padding:9px 8px}
+}

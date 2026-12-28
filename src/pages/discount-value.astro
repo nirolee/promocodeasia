@@ -1,21 +1,25 @@
 ---
+import SavingsDesk from '../components/SavingsDesk.astro';
 import Base from '../layouts/Base.astro';
 import { COMPARISON, OFFERS, compareOffers, campaignActive, taipeiDate, money } from '../lib/coupon-math.mjs';
 
 const active = campaignActive(taipeiDate());
 const amounts = [500, 1000, 1400, 1500, 3000, 5000];
 const rows = amounts.map(amount => ({ amount, offers: compareOffers(amount * 100, false) }));
-const title = '折扣越大不一定越省：KKday 85 折 vs 滿額折，附實省試算 - PromoCodeAsia';
+const title = '打折計算機｜85折、9折怎麼算？折上折與滿額券比較 - PromoCodeAsia';
 ---
 <Base title={title}
-  description="用 KKday 十月 AFTEE 真實條款比較：85 折最高折 NT$80，滿 NT$1,500 折 NT$100。附實省圖、金額試算與湊單成本對照，清楚區分商品資格、限量和活動期限，非付款實測。"
+  description="輸入原價算折後價、現省金額和折數，支援 8 折、85 折、9 折、折上折、買二送一、滿額券比較、原價回推與信用卡回饋。"
   image="/images/discount-value-og.png"
   imageAlt="同為假設NT$1,500可折抵金額，85折封頂省80，滿額折省100；兩券皆適用時的條款計算，非付款實測"
-  breadcrumb={[{ name: '首頁', url: '/' }, { name: '折扣與實省金額', url: '/discount-value/' }]}>
-  <article class="value-article">
+  breadcrumb={[{ name: '首頁', url: '/' }, { name: '打折計算機', url: '/discount-value/' }]}>
+  <h1>打折計算機</h1>
+  <p class="lede">輸入原價，點選折數看實付。也能比較滿額券、反推原價，或試算信用卡回饋。</p>
+  <SavingsDesk />
+  <article class="value-article" id="kkday-case">
     <header class="article-head">
       <p class="byline">官方條款核對 {COMPARISON.checkedAt} · 2026 年 10 月算例</p>
-      <h1>折扣看起來更大，<br />不代表你真的省更多。</h1>
+      <h2>KKday 歷史算例：85 折與滿額折，哪張更省？</h2>
       <p class="opening">同樣假設有 NT$1,500 可折抵金額，85 折聽起來像能省 NT$225。但這張券最高只折 NT$80；另一張「滿 NT$1,500 折 NT$100」，反而多省 NT$20。</p>
       <p class="boundary"><strong>這是有前提的規則比較：</strong>僅在兩張券都已領到、仍有名額、剩餘次數可用、同一商品與 AFTEE 支付均符合時成立。不是結帳成功保證，也不是全站最低價。</p>
     </header>
@@ -66,7 +70,7 @@ const title = '折扣越大不一定越省：KKday 85 折 vs 滿額折，附實�
     <div class="article-actions"><a id="official-claim-link" class="js-source official-link" href={COMPARISON.source} data-brand="kkday" target="_blank" rel="noopener" hidden>回官方活動頁看條款與領券</a><a href="/store/kkday/">查看 KKday 其他優惠</a><a href="/changes/">查看近期變動與到期提醒</a><a href="/images/discount-value-share.png" download>下載可收藏對照圖</a></div>
 
     <h2>證據、方法與限制</h2>
-    <p>本篇的新增價值是把同一期公開條款轉成可重算的實省表、圖與金額試算，再把湊單的新增支出分開計算。不是編輯拿兩張無法同時符合的券硬比折數。</p>
+    <p>表格與圖例依同一期公開條款計算。先確認商品是否同時符合兩張券，再比較折抵和為了湊單而增加的支出。</p>
     <ul><li>主要來源：<a class="js-source" href={COMPARISON.source} data-brand="kkday" target="_blank" rel="noopener">KKday × AFTEE 官方活動頁</a>，實際讀取 2026/10/01–10/31 區塊，不使用同頁九月的配額。</li><li>方法與本期摘錄：<a href="/evidence/discount-value-20261023.json">本次核驗與計算記錄</a>；<a href="/evidence/discount-value-calculations.csv" download>下載範例計算表 CSV</a>。</li><li>圖表是本站根據條款計算和渲染，不是假造官方截圖；金額是假設算例，未建立訂單、未付款實測，也沒取得庫存或已結算佣金證據。</li><li>計算器不傳送輸入金額。網站既有流量統計沿用原設定；官方來源點擊不當成購買轉化。</li></ul>
     <p class="conclusion">先確認你能用，再算真正省多少。<br /><strong>折數是入口，實省金額與新增支出才是決策。</strong></p>
   </article>
@@ -134,4 +138,9 @@ const title = '折扣越大不一定越省：KKday 85 折 vs 滿額折，附實�
   .value-article{max-width:900px;margin:auto;color:#233448;font-size:17px;line-height:1.85}.article-head{padding:12px 0 20px}.byline{font-size:14px;color:#627388}.value-article h1{font-size:clamp(32px,5vw,48px);line-height:1.28;letter-spacing:-.025em;margin:18px 0 24px}.opening{font-size:21px;max-width:40em}.boundary{font-size:15px;border-left:4px solid #17786b;padding:12px 18px;background:#edf7f4}.value-article h2{font-size:26px;line-height:1.5;margin:42px 0 16px}.value-article h3{font-size:19px;line-height:1.4}.value-article p{margin:0 0 18px}.value-article a{color:#185a91;text-underline-offset:4px}.value-article a:focus-visible,.value-article button:focus-visible,.value-article input:focus-visible{outline:3px solid #d89112;outline-offset:4px}.period{padding:14px 18px;border:1px solid #bdd5dc;background:#f1f7fb;margin-bottom:25px;font-size:14px}.period p{margin:0}.period.is-ended{background:#fff3de;border-color:#dfc18a}.value-article figure{margin:28px 0}.value-article figure img{display:block;width:100%;height:auto;border:1px solid #d0dee8;border-radius:6px}.value-article figcaption{font-size:14px;line-height:1.7;color:#5d6e80;margin-top:10px}.formula{background:#f3f7fb;border:1px solid #d1dfe9;padding:22px;margin:22px 0}.formula p:last-child{margin:0}.table-scroll{overflow:auto;margin:24px 0;border:1px solid #cbd9e5;border-radius:5px}.value-article table{width:100%;border-collapse:collapse;font-size:15px;min-width:600px}.value-article caption{text-align:left;padding:15px;background:#e8f1f7;font-weight:700}.value-article th,.value-article td{padding:14px;text-align:left;border-top:1px solid #d6e2eb;vertical-align:top}.value-article thead{background:#f4f8fb}.calculator{background:#edf5fa;border:1px solid #bed3e3;padding:28px;margin:35px 0;border-radius:8px}.calculator h2{margin-top:0}.calculator label{font-weight:700;display:block}.amount-row{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}.amount-row span{font-size:21px}.amount-row input{min-width:0;flex:1;padding:12px;font-size:22px;border:1px solid #839eaf;border-radius:4px;background:white;color:#233448;width:160px}.amount-row button{background:#175b85;color:white;padding:13px 20px;border:1px solid #175b85;border-radius:4px;font-size:16px;cursor:pointer}.calculator .category-choice{font-size:15px;font-weight:400;margin:18px 0;line-height:1.7}.category-choice input{width:18px;height:18px;vertical-align:middle;margin-right:8px}.small{font-size:13px;color:#5a7184;margin-top:10px!important}.error{color:#a22820;font-size:15px}.error:empty{display:none}.result-heading{font-weight:700;margin-top:22px!important}.result-line{background:#fff;padding:12px 15px;border-left:3px solid #9bbccc;font-size:15px}.result-summary{font-size:14px;color:#285745}.offer-rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}.rule{border:1px solid #cedce6;padding:20px;border-radius:5px}.rule h3{margin:0 0 15px}.rule p{font-size:15px}.rule code{overflow-wrap:anywhere}.conditions{padding-left:22px}.conditions li{margin:12px 0}.article-actions{display:flex;flex-wrap:wrap;gap:18px;margin:25px 0;font-size:15px}.official-link{font-weight:700}.conclusion{border-top:2px solid #17786b;padding-top:24px;font-size:23px;margin-top:35px!important}.value-article [hidden]{display:none!important}
   #value-results :global(.result-heading){font-weight:700;margin-top:22px}#value-results :global(.result-line){background:#fff;padding:12px 15px;border-left:3px solid #9bbccc;font-size:15px}#value-results :global(.result-summary){font-size:14px;color:#285745}
   @media(max-width:600px){.value-article{font-size:16px}.opening{font-size:19px}.value-article h2{font-size:23px}.calculator{padding:20px}.amount-row button{width:100%}.formula{padding:17px}.value-article table{font-size:14px}.conclusion{font-size:21px}}
+  @media(prefers-color-scheme:dark){
+    .value-article{color-scheme:light; background:#fcfbf9; padding:clamp(12px,3vw,24px);border-radius:14px}
+    .value-article :is(h2,h3,strong){color:inherit}
+    .value-article .amount-row input{background:#fff;color:#233448}
+  }
 </style>

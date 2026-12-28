@@ -1,4 +1,5 @@
 ---
+import AgodaCards from '../../components/AgodaCards.astro';
 import Base from '../../layouts/Base.astro';
 import KkdayOrderPicker from '../../components/KkdayOrderPicker.astro';
 import { kkdayPickerOffers } from '../../lib/kkday-order-picker';
@@ -21,10 +22,11 @@ const dates = (c: typeof codes[number]) => JSON.stringify(reviewDates(c));
 const initials = brand.nameEn.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase();
 const term = brand.term ?? '優惠碼';
 const alt = term === '折扣碼' ? '優惠碼' : '折扣碼';
-const pageTitle = codes.length
+const agoda = brand.slug === 'agoda';
+const pageTitle = agoda ? 'Agoda 信用卡優惠與折扣碼｜玉山、富邦實付試算 - PromoCodeAsia' : codes.length
   ? `${brand.name}${term}｜台港地區、付款資格及官方條款 - PromoCodeAsia`
   : `${brand.name}${term}｜核對紀錄與官方活動入口 - PromoCodeAsia`;
-const pageDesc = `${brand.name}${term}（${alt}）按地區列出資格、核對日期與來源。待複核舊碼另列，優惠名額及合資格商品請在官方結帳頁確認。`;
+const pageDesc = agoda ? '比較台灣玉山與台北富邦 Mastercard 的 Agoda 訂房條件、稅前折抵上限及含稅總額。查專屬訂房入口、入住期限與不可併用規則。' : `${brand.name}${term}（${alt}）按地區列出資格、核對日期與來源。待複核舊碼另列，優惠名額及合資格商品請在官方結帳頁確認。`;
 const newCustomerCodes = codes.filter(c => c.customer === '新客');
 // 出站链接：联盟批下来之前先用官方地址。
 // 为什么不等联盟批：读者看完码在这页是死路一条，没有任何下一步。
@@ -60,10 +62,12 @@ const showCardIndex = cardGroups.length >= 8;
   <div class="row" style="display:flex;align-items:center;gap:14px;margin-bottom:8px">
     <div class="avatar" style="width:48px;height:48px;font-size:18px">{initials}</div>
     <div>
-      <h1 style="margin:0">{brand.name}{term}</h1>
+      <h1 style="margin:0">{brand.name}{agoda?' 信用卡優惠與折扣碼':term}</h1>
       <p class="lede" style="margin:2px 0 0">{brand.tagline}</p>
     </div>
   </div>
+  {agoda && <AgodaCards />}
+  {['kkday','klook','iherb','agoda'].includes(brand.slug) && <p class="kv"><a href="/discount-value/#discount">用打折計算機比折數券與滿額折</a> · <a href="/esim/#djb-estimate">比較日本 eSIM 實付</a></p>}
   <ReviewSummary codes={brand.codes} today={today} />
   <p class="kv">依 <span data-review-date>{today}</span> 判定，按地區與券碼計算。只核對公開條款，未驗證兌換或剩餘名額。</p>
   <noscript><p class="empty">以下是 {today} 的資料快照。未啟用即時日期檢查，請先查官方期限與適用條件。</p></noscript>
@@ -165,6 +169,7 @@ const showCardIndex = cardGroups.length >= 8;
     只有真的是推广链接才写 sponsored，否则就是给读者一个普通的官方出口。
     联盟批下来后只要把 brands.ts 的 affiliateUrl 填上，这里自动切换。
   */}
+  {agoda && <p class="kv">下方為一般官網入口。要核對銀行折扣，請用<a href="#agoda-cards">上方卡友專屬活動頁</a>進入。</p>}
   <p style="margin:22px 0">
     <a
       class="js-merchant outbtn"
