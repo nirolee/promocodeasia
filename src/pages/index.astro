@@ -1,10 +1,12 @@
 ---
 import Base from '../layouts/Base.astro';
 import { BRANDS } from '../data/brands';
-import { campaignRecords, todayTW, hasSubstance } from '../lib/codes';
+import { campaignRecords, todayTW, hasSubstance, reviewDates, dateState } from '../lib/codes';
 import ReviewSummary from '../components/ReviewSummary.astro';
 const today = todayTW();
 const allCodes = BRANDS.flatMap(b => b.codes);
+const orderDates = BRANDS.find(b => b.slug === 'iherb')!.codes
+  .filter(c => c.region === 'TW' && c.estimatePercent).map(reviewDates);
 const latest = allCodes.map(c => c.verifiedAt).sort().at(-1);
 const initials = (s: string) => s.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase() || s.slice(0, 1);
 ---
@@ -20,7 +22,12 @@ const initials = (s: string) => s.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperC
   <div class="trust">
     <strong>怎麼看這些數字</strong>
     <p>每組都列出適用地區、上次核對日期和官方來源。超過 30 天未查或月版已換的碼移入待複核，不拿來試算。只有官方期限已過的才列為到期。</p>
-    <p><a href="/store/iherb/#order-estimate">試算 iHerb 台灣站訂單</a>　·　<a href="/store/klook/">查 Klook 台港付款限制</a></p>
+    <p>
+      <span data-review-any={JSON.stringify(orderDates)} hidden={!orderDates.some(d => dateState(d, today) === 'reviewed')}>
+        <a data-estimate-entry="iherb" href="/store/iherb/#order-estimate">試算 iHerb 台灣站訂單</a>　·　
+      </span>
+      <a href="/store/klook/">查 Klook 台港付款限制</a>
+    </p>
   </div>
 
   <p class="lede" style="margin-top:18px">

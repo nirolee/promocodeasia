@@ -276,7 +276,7 @@ export const BRANDS: Brand[] = [
         card: 'ICBC 信用卡',
         benefit: '每滿 HK$200 減 HK$20，單月上限 HK$80',
         restriction: '香港活動，2026/11/01 至 2027/01/31。限 ICBC 信用卡單筆合資格簽賬淨額，付款前輸入。每位持卡人每曆月一次，推廣期合計最多 HK$240，額滿即止。',
-        verifiedAt: '2026-12-12',
+        verifiedAt: '2026-12-31',
         expiresAt: '2027-01-31',
         source: 'https://www.klook.com/zh-HK/blog/klook-promo-code/',
         commissionable: 'no',
@@ -738,7 +738,7 @@ export const BRANDS: Brand[] = [
         benefit: '新客第一筆合資格訂單 8 折',
         restriction: '台灣站新客首購。結帳時輸入，部分商品排除，不能與其他優惠合併。限時活動未列明截止日、特定付款要求或折抵上限，請核對購物車。',
         estimatePercent: 20,
-        verifiedAt: '2026-12-12',
+        verifiedAt: '2026-12-31',
         source: 'https://tw.iherb.com/info/sales-and-offers',
       },
       {
@@ -748,7 +748,7 @@ export const BRANDS: Brand[] = [
         restriction: '限台灣站，按官方頁的「超過」判斷，剛好 NT$2,500 不列入試算。結帳輸入，商品、付款及其他限制看結帳明細。未列明截止日或折抵上限。',
         estimatePercent: 10,
         overAmount: 2500,
-        verifiedAt: '2026-12-12',
+        verifiedAt: '2026-12-31',
         source: 'https://tw.iherb.com/info/sales-and-offers',
       },
       {
@@ -757,7 +757,7 @@ export const BRANDS: Brand[] = [
         customer: '新客',
         benefit: '香港站新客首單合資格商品 8 折',
         restriction: '香港站以港幣結帳。僅限新客，結帳時輸入，排除部分商品，不可疊加其他優惠。官方未列確切截止日、指定付款方式或上限。',
-        verifiedAt: '2026-12-12',
+        verifiedAt: '2026-12-31',
         source: 'https://hk.iherb.com/info/sales-and-offers',
       },
       {
@@ -765,7 +765,7 @@ export const BRANDS: Brand[] = [
         region: 'HK',
         benefit: '合資格訂單超過 HK$700 省 10%',
         restriction: '香港站訂單超過 HK$700 才列為候選。於結帳輸入，商品與付款限制依結帳明細確認，未列明截止日或折抵上限。',
-        verifiedAt: '2026-12-12',
+        verifiedAt: '2026-12-31',
         source: 'https://hk.iherb.com/info/sales-and-offers',
       },
       {

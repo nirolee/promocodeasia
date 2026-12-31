@@ -1,5 +1,5 @@
 /** 只传工具名、步骤与既有匹配标记。这里不读取表单值、报价或日期。 */
-type Brand = 'discount' | 'djb' | 'agoda';
+type Brand = 'discount' | 'djb' | 'agoda' | 'iherb';
 type Step = 'estimate_view' | 'estimate_start' | 'estimate_error' | 'estimate_complete';
 type Send = (step: Step, matched?: boolean) => void;
 

@@ -45,6 +45,17 @@ test('首頁、品牌頁及瀏覽器資料按地區一致，舊碼不參與推�
   assert.ok(!liveCodes(getBrand('iherb'),day).some(c=>c.code==='26MOON24'));
 });
 const rules = [{...rule, code:'FIRST',customer:'新客',estimatePercent:20},{...rule,code:'GOLD',overAmount:2500,estimatePercent:10},{...rule,region:'HK',estimatePercent:20}];
+test('台湾和香港 iHerb 的实际条款分开处理，到复核期限撤下试算', () => {
+  const codes = getBrand('iherb').codes;
+  const checked = codes.find(c => c.code === 'GOLDTW' && c.region === 'TW').verifiedAt;
+  const order = (amount, customer, when = checked) => estimate(codes, { amount, customer, payment:'unknown' }, when).rows;
+  assert.equal(order('2500','returning').some(r => !r.reason), false);
+  assert.deepEqual(order('2501','returning').filter(r=>!r.reason).map(r=>[r.code,r.saving]), [['GOLDTW',250.1]]);
+  assert.deepEqual(order('3000','new').map(r=>[r.code,r.total]), [['NEW20',2400],['GOLDTW',2700]]);
+  const lastChecked = Math.max(...codes.filter(c => c.region === 'TW' && c.estimatePercent).map(c => Date.parse(c.verifiedAt)));
+  const after = new Date(lastChecked+31*86400000).toISOString().slice(0,10);
+  assert.deepEqual(order('3000','new',after), []);
+});
 const calculate = (amount, customer='returning', today=day) => estimate(rules,{amount,customer,payment:'card'},today);
 test('嚴格超過門檻，首購券不疊加，不混入港幣門檻', () => {
   for (const val of ['2499','2500']) assert.ok(calculate(val).rows.every(c=>c.reason));

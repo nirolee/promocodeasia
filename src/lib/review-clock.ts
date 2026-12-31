@@ -24,6 +24,10 @@ function refresh() {
       chip.className = 'pill ' + (key === 'reviewed' && totals[key] ? 'pill-ok' : key === 'pending' && totals[key] ? 'pill-warn' : 'pill-none');
     }
   }
+  for (const node of document.querySelectorAll<HTMLElement>('[data-review-any]')) {
+    const dates = JSON.parse(node.dataset.reviewAny!) as Dates[];
+    node.hidden = !dates.some(d => dateState(d, today) === 'reviewed');
+  }
   for (const item of document.querySelectorAll<HTMLElement>('[data-review-dates]')) {
     const state = dateState(JSON.parse(item.dataset.reviewDates!), today);
     item.hidden = state !== (item.dataset.showState || 'reviewed') ||
@@ -44,7 +48,7 @@ function refresh() {
 }
 
 export function startReviewClock() {
-  if (!document.querySelector('[data-review-groups], [data-review-dates], [data-as-of], [data-review-date]')) return;
+  if (!document.querySelector('[data-review-groups], [data-review-dates], [data-review-any], [data-as-of], [data-review-date]')) return;
   refresh();
   window.addEventListener('pageshow', refresh);
   document.addEventListener('visibilitychange', refresh);

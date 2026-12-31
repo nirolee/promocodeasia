@@ -25,6 +25,15 @@ export type Change = {
 
 export const CHANGES: Change[] = [
   {
+    date: '2026-12-31',
+    summary: '重新核對 iHerb 台港四組優惠與 Klook 香港 ICBC 信用卡優惠。',
+    details: [
+      'iHerb 兩地首購優惠限新客。滿額折扣需超過台灣 NT$2,500 或香港 HK$700，剛好等於門檻不算。',
+      'Klook 香港 ICBC 活動至 2027-01-31，每位持卡人每曆月限用一次，名額用完即止。',
+      '本次核對官網條款，未實際付款。未延長 12 月到期的券，也未把月版碼沿用到下一個月。',
+    ],
+  },
+  {
     date: '2026-12-28',
     summary: '新增六種打折試算、DJB 日本 eSIM 比價和 Agoda 信用卡比較。',
     details: [

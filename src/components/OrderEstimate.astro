@@ -7,7 +7,7 @@ const offers = codes.filter(c => c.region === 'TW' && c.estimatePercent);
   <div class="kicker">iHerb　/　台灣站</div>
   <h2 id="est-title">這筆訂單可以省多少？</h2>
   <p>只算可折扣的商品。先扣除運費、稅費與不參加的品項。</p>
-  <form>
+  <form novalidate>
     <label>合資格金額（NT$）
       <input name="amount" type="text" inputmode="numeric" placeholder="例如 2800" autocomplete="off" required />
     </label>
@@ -32,28 +32,56 @@ const offers = codes.filter(c => c.region === 'TW' && c.estimatePercent);
 </section>
 <script>
   import { estimate, type Order } from '../lib/estimate';
-  import { reviewState } from '../lib/codes';
+  import { reviewState, todayTW } from '../lib/codes';
+  import { trackEstimate } from '../lib/estimate-events';
   import type { Code } from '../data/brands';
   const root = document.querySelector<HTMLElement>('#order-estimate')!;
   const offers: Code[] = JSON.parse(root.dataset.offers!);
   const form = root.querySelector('form')!;
   const answer = root.querySelector<HTMLElement>('.answer')!;
+  const steps = trackEstimate(form, 'iherb', () => 'iherb_order');
+  const merchant = document.querySelector<HTMLAnchorElement>('a.js-merchant[data-brand="iherb"]');
+  let day = '';
   const money = (n: number) => 'NT$' + n.toLocaleString('zh-TW', { maximumFractionDigits: 2 });
-  function reset() {
+  function updateLink() {
+    if (!merchant) return;
+    merchant.dataset.placement = 'iherb_store';
+    merchant.dataset.estimateState = steps.completed ? 'completed' : 'unsubmitted';
+  }
+  function clearResult() {
     answer.replaceChildren();
     answer.hidden = true;
-    root.hidden = !offers.some(c => reviewState(c) === 'reviewed');
+    updateLink();
   }
-  reset();
-  document.addEventListener('review-date-changed', reset);
-  form.addEventListener('input', reset);
+  function syncDay() {
+    const today = todayTW();
+    if (today === day) return;
+    day = today;
+    steps.reset();
+    clearResult();
+    root.hidden = !offers.some(c => reviewState(c, day) === 'reviewed');
+  }
+  syncDay();
+  document.addEventListener('review-date-changed', syncDay);
+  window.addEventListener('pageshow', syncDay);
+  merchant?.addEventListener('click', syncDay);
+  merchant?.addEventListener('auxclick', syncDay);
+  form.addEventListener('input', e => { steps.edit(e); clearResult(); });
   form.addEventListener('submit', event => {
     event.preventDefault();
-    reset();
+    syncDay();
     if (root.hidden) return;
-    const result = estimate(offers, Object.fromEntries(new FormData(form)) as Order);
+    if (!form.reportValidity()) {
+      steps.submit(event, false);
+      clearResult();
+      return;
+    }
+    const result = estimate(offers, Object.fromEntries(new FormData(form)) as Order, day);
+    answer.replaceChildren();
     answer.hidden = false;
     if (result.error) {
+      steps.submit(event, false);
+      updateLink();
       answer.textContent = result.error;
       form.querySelector('input')?.focus();
       return;
@@ -69,7 +97,8 @@ const offers = codes.filter(c => c.region === 'TW' && c.estimatePercent);
       ? `${row.code} · ${row.reason}`
       : `${row.code} · 預估省 ${money(row.saving)}，折後 ${money(row.total)}`, i === 0 && any));
     if (any) addLine(result.paymentNote!);
-    (window as any).gtag?.('event', 'estimate_complete', { brand: 'iherb', region: 'TW', matched: any });
+    steps.submit(event, true, any);
+    updateLink();
   });
 </script>
 <style>
