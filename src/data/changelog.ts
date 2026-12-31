@@ -25,6 +25,15 @@ export type Change = {
 
 export const CHANGES: Change[] = [
   {
+    date: '2026-12-28',
+    summary: '新增六種打折試算、DJB 日本 eSIM 比價和 Agoda 信用卡比較。',
+    details: [
+      '打折計算機可比較折數券與滿額券，也能回推原價或計算刷卡回饋。',
+      'DJB 可把早鳥價、其他平台手續費與上網天數一起算進去。',
+      'Agoda 可分開查美元折抵上限與比較台幣含稅總額。',
+    ],
+  },
+  {
     date: '2026-12-12',
     summary: '分開列出台港條款，舊碼移到待複核紀錄。',
     details: [

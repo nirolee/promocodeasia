@@ -60,11 +60,13 @@ const examples = [['75',750],['8',800],['85',850],['9',900],['95',950]] as const
 </section>
 <script>
   import { savings, cash, rate } from '../lib/savings.mjs';
+  import { trackEstimate } from '../lib/estimate-events';
   const root=document.querySelector<HTMLElement>('#discount')!;
   const form=root.querySelector('form')!;
   const field=(name:string)=>form.elements.namedItem(name) as HTMLInputElement;
   const set=(name:string,text:string)=>root.querySelector('[data-'+name+']')!.textContent=text;
-  let mode='simple', counted=false;
+  let mode='simple';
+  const steps=trackEstimate(form, 'discount', () => mode);
   function render(demo=false){
     const x=savings(mode,Object.fromEntries(new FormData(form)));
     const list=root.querySelector('dl')!;
@@ -85,7 +87,9 @@ const examples = [['75',750],['8',800],['85',850],['9',900],['95',950]] as const
     return true;
   }
   function selectMode(next:string){
-    mode=next; counted=false;
+    if(mode===next)return;
+    mode=next;
+    steps.reset();
     for(const btn of root.querySelectorAll<HTMLButtonElement>('[data-mode]'))btn.setAttribute('aria-pressed',String(btn.dataset.mode===mode));
     for(const item of root.querySelectorAll<HTMLElement>('[data-for]'))item.hidden=!item.dataset.for!.split(' ').includes(mode);
     const labels:Record<string,string>={reverse:'折後金額',bundle:'每件原價',reward:'合資格刷卡金額'};
@@ -93,14 +97,16 @@ const examples = [['75',750],['8',800],['85',850],['9',900],['95',950]] as const
     render();
   }
   root.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(btn=>btn.onclick=()=>selectMode(btn.dataset.mode!));
-  root.querySelectorAll<HTMLButtonElement>('[data-rate]').forEach(btn=>btn.onclick=()=>{field('rate').value=btn.dataset.rate!;counted=false;render()});
-  form.oninput=()=>{counted=false;render()};
+  root.querySelectorAll<HTMLButtonElement>('[data-rate]').forEach(btn=>btn.onclick=e=>{
+    const input=field('rate');
+    if(rate(input.value)===rate(btn.dataset.rate))return;
+    input.value=btn.dataset.rate!;
+    steps.edit(e);render();
+  });
+  form.oninput=e=>{steps.edit(e);render()};
   form.onsubmit=e=>{
     e.preventDefault();
-    if(render()&&!counted){
-      counted=true;
-      try{(window as any).gtag?.('event','estimate_complete',{brand:'discount',region:'TW',placement:mode})}catch{}
-    }
+    steps.submit(e,render());
     root.querySelector('.tool-ticket')!.scrollIntoView({block:'nearest'});
   };
   root.querySelector<HTMLElement>('.mode-list')!.hidden=false;

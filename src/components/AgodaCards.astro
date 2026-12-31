@@ -44,6 +44,7 @@ import { channels,checked,bookUntil } from '../lib/agoda';
 </section>
 <script>
   import { bankState,compareCards,quoteDifference } from '../lib/agoda';
+  import { trackEstimate } from '../lib/estimate-events';
   import { todayTW } from '../lib/codes';
   import { cents,cash } from '../lib/savings.mjs';
   const root=document.querySelector<HTMLElement>('#agoda-cards')!;
@@ -52,11 +53,14 @@ import { channels,checked,bookUntil } from '../lib/agoda';
   const caps=root.querySelector<HTMLElement>('[data-caps]')!;
   const diff=root.querySelector<HTMLElement>('[data-diff]')!;
   const stay=banks.querySelector<HTMLInputElement>('[name=stay]')!;
-  let last='', counted=new Set<string>();
-  function log(placement:string){
-    if(counted.has(placement))return;
-    counted.add(placement);
-    try{(window as any).gtag?.('event','estimate_complete',{brand:'agoda',region:'TW',placement})}catch{}
+  const capSteps=trackEstimate(banks,'agoda',()=>'agoda_cap');
+  const totalSteps=trackEstimate(quotes,'agoda',()=>'agoda_total');
+  const merchant=document.querySelector<HTMLAnchorElement>('a.js-merchant[data-brand="agoda"]');
+  let last='';
+  function updateLink(){
+    if(!merchant)return;
+    merchant.dataset.estimateState=capSteps.completed||totalSteps.completed?'completed':'unsubmitted';
+    merchant.dataset.placement='agoda_store';
   }
   function sync(){
     const day=todayTW();
@@ -66,17 +70,22 @@ import { channels,checked,bookUntil } from '../lib/agoda';
     root.querySelector<HTMLAnchorElement>('a[href="#hotel-usd"]')!.hidden=state!=='checked';
     banks.hidden=state!=='checked';stay.min=day;
     caps.replaceChildren();
+    capSteps.reset();
+    updateLink();
     root.querySelector('[data-status]')!.textContent=state==='checked'?'按台灣日期核對訂房期間。僅估上限，實際卡別、額度及匯率由訂房頁確認。':state==='review'?'條款已超過查核期限，暫停推估。下方仍可比較兩邊的實際報價。':'本期訂房活動不在有效期內。上表為歷史資料，下方可比較最新報價。';
   }
   quotes.hidden=false;
   root.querySelector<HTMLAnchorElement>('a[href="#hotel-twd"]')!.hidden=false;
   sync();document.addEventListener('review-date-changed',sync);window.addEventListener('pageshow',sync);
-  banks.oninput=()=>{caps.replaceChildren();counted.delete('agoda_cap')};
-  quotes.oninput=()=>{diff.hidden=true;counted.delete('agoda_total')};
+  merchant?.addEventListener('click',sync);
+  merchant?.addEventListener('auxclick',sync);
+  banks.oninput=e=>{caps.replaceChildren();capSteps.edit(e);updateLink()};
+  quotes.oninput=e=>{diff.hidden=true;totalSteps.edit(e);updateLink()};
   banks.onsubmit=e=>{
     e.preventDefault();sync();if(banks.hidden)return;
     const room=cents(new FormData(banks).get('room'));
     const result=room&&compareCards(room,stay.value,last);
+    capSteps.submit(e,!!result);updateLink();
     if(!result){caps.textContent='請填有效稅前美元金額和今天起的入住日期。';return;}
     const dl=document.createElement('dl');
     for(const {card,discount,reason} of result){
@@ -85,15 +94,15 @@ import { channels,checked,bookUntil } from '../lib/agoda';
       v.textContent=discount===null?reason:'最多折 '+cash(discount,'US$')+(card.min===null?'（門檻另核對）':'');
       row.append(label,v);dl.append(row);
     }
-    caps.replaceChildren(dl);log('agoda_cap');
+    caps.replaceChildren(dl);
   };
   quotes.onsubmit=e=>{
     e.preventDefault();
     const data=new FormData(quotes);
     const r=quoteDifference(cents(data.get('esun')),cents(data.get('fubon')));
+    totalSteps.submit(e,!!r);updateLink();
     diff.hidden=false;
     if(!r){diff.textContent='兩個欄位都要填大於零的台幣總額，最多兩位小數。';return;}
     diff.textContent=r.difference?r.winner+'入口少付 '+cash(r.difference)+'，請再次核對是否可免費取消。':'同價，優先比較取消條件與手續費。';
-    log('agoda_total');
   };
 </script>

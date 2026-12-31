@@ -58,12 +58,17 @@ if (breadcrumb && breadcrumb.length) {
   </script>
 
   {/* GA4 —— 衡量 ID G-RYKYJQL028（媒体资源 555087477 / 数据流 15812390607） */}
-  <script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-RYKYJQL028"></script>
   <script is:inline>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-RYKYJQL028');
+    if (location.hostname === 'promocodeasia.com' || location.hostname === 'www.promocodeasia.com') {
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () { window.dataLayer.push(arguments); };
+      window.gtag('js', new Date());
+      window.gtag('config', 'G-RYKYJQL028');
+      const ga = document.createElement('script');
+      ga.async = true;
+      ga.src = 'https://www.googletagmanager.com/gtag/js?id=G-RYKYJQL028';
+      document.head.appendChild(ga);
+    }
   </script>
 </head>
 <body>
@@ -94,9 +99,9 @@ if (breadcrumb && breadcrumb.length) {
     import { startReviewClock, canCopy } from '../lib/review-clock';
     startReviewClock();
     /**
-     * 三个事件，回答三个不同的问题（别混成一个「点击」）：
+     * 分开记录复制、出站和核对条款。
      *   copy_code        —— 有多少人真的打算去用这组码
-     *   merchant_outbound —— 有多少人真的去了商家（带 link_type 区分联盟链接/官方链接）
+     *   merchant_outbound —— 点击商家入口。estimate_outbound 是已试算的子集，不可相加。
      *   source_open      —— 有多少人去查了出处。这是查证兴趣，**不是购买意图**，
      *                        不能和上面两个加在一起当转化。
      *
@@ -105,28 +110,43 @@ if (breadcrumb && breadcrumb.length) {
      */
     const ev = (name: string, params: Record<string, unknown>) => {
       const g = (window as unknown as { gtag?: (...a: unknown[]) => void }).gtag;
-      if (typeof g === 'function') g('event', name, params);
+      try { g?.('event', name, params); } catch { /* 统计失败不能干扰跳转和复制。 */ }
     };
 
-    document.addEventListener('click', (e) => {
-      const t = e.target as HTMLElement;
+    function trackLink(e: MouseEvent) {
+      if (!e.isTrusted || e.defaultPrevented || document.hidden || !(e.target instanceof Element)) return;
+      if (e.button !== (e.type === 'auxclick' ? 1 : 0)) return;
+      const t = e.target.closest<HTMLAnchorElement>('a[href]');
+      if (!t || t.closest('[hidden]') || t.getAttribute('aria-disabled') === 'true') return;
+
+      if (t.dataset.estimateEntry) {
+        ev('estimate_entry', {
+          brand: t.dataset.estimateEntry, placement: location.pathname === '/' ? 'homepage' : 'changes', region: 'TW',
+        });
+        return;
+      }
 
       const out = t.closest<HTMLAnchorElement>('.js-merchant');
       if (out) {
-        ev('merchant_outbound', {
+        const params = {
           brand: out.dataset.brand || '',
           link_type: out.dataset.linkType || 'official',
           ...(out.dataset.region && { region: out.dataset.region }),
           ...(out.dataset.placement && { placement: out.dataset.placement }),
           ...(out.dataset.estimateState && { estimate_state: out.dataset.estimateState }),
-        });
+        };
+        ev('merchant_outbound', params);
+        if (params.estimate_state === 'completed') ev('estimate_outbound', params);
+        return;
       }
 
       const src = t.closest<HTMLAnchorElement>('.js-source');
       if (src) {
         ev('source_open', { brand: src.dataset.brand || '', code_id: src.dataset.codeId || '' });
       }
-    });
+    }
+    window.addEventListener('click', trackLink);
+    window.addEventListener('auxclick', trackLink);
 
     // 复制成功才记一次。浏览器拒绝剪贴板时保留可选中的文本。
     document.addEventListener('click', async (e) => {

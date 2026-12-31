@@ -64,6 +64,11 @@ a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset:
 .topbar nav { margin-left: auto; display: flex; gap: 18px; font-size: 14px; }
 .topbar nav a { color: var(--muted); text-decoration: none; }
 .topbar nav a:hover { color: var(--fg); }
+@media (max-width: 470px) {
+  .topbar .wrap { height: auto; min-height: 60px; flex-wrap: wrap; gap: 0 12px; padding: 8px 14px; }
+  .topbar nav { flex: 1; justify-content: space-between; gap: 10px; white-space: nowrap; }
+  .topbar nav a { padding: 8px 0; }
+}
 
 /* ── 主体 ── */
 main { padding: 44px 0 80px; }

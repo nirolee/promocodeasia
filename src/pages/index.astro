@@ -32,7 +32,7 @@ const initials = (s: string) => s.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperC
     比較商品範圍、付款方式與最低消費，找出需要在官方結帳頁再確認的條件。
   </p>
   <div class="grid">
-    <a class="brandcard" href="/discount-value/">
+    <a class="brandcard" href="/discount-value/" data-estimate-entry="discount">
       <div class="row">
         <div class="avatar">省</div>
         <div>
@@ -41,13 +41,13 @@ const initials = (s: string) => s.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperC
         </div>
       </div>
     </a>
-    <a class="brandcard" href="/store/agoda/#agoda-cards">
+    <a class="brandcard" href="/store/agoda/#agoda-cards" data-estimate-entry="agoda">
       <div class="row"><div class="avatar">宿</div><div>
         <div class="nm">Agoda 信用卡優惠</div>
         <div class="tag">玉山與富邦 Mastercard 門檻、上限與含稅房價比較</div>
       </div></div>
     </a>
-    <a class="brandcard" href="/esim/">
+    <a class="brandcard" href="/esim/" data-estimate-entry="djb">
       <div class="row">
         <div class="avatar">JP</div>
         <div>

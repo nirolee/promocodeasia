@@ -38,20 +38,28 @@ for (const r of rotating) {
 }
 const allCodes = BRANDS.flatMap(b => b.codes);
 const lastChange = CHANGES[0]?.date;
+const tools = [
+  { brand: 'discount', href: '/discount-value/#discount', name: '打折計算機', task: '折數券和滿額券，哪張省得多？' },
+  { brand: 'djb', href: '/esim/#djb-estimate', name: 'DJB 日本 eSIM', task: '早鳥價和點數，哪個每天更便宜？' },
+  { brand: 'agoda', href: '/store/agoda/#agoda-cards', name: 'Agoda 訂房', task: '玉山和富邦，哪邊含稅總價更低？' },
+];
 ---
 <Base
   title="優惠碼異動紀錄｜哪些要失效、我們改了什麼 - PromoCodeAsia"
   description="台港優惠碼的條款核對、待複核與到期數量。查看本次改動、歷史更正及下次需確認的期限。">
-  <h1>異動紀錄</h1>
+  <h1>優惠碼異動與到期日</h1>
   <ReviewSummary codes={allCodes} today={today} />
   <p class="lede">
     依 <span data-review-date>{today}</span> 判定，按地區與券碼計算{lastChange ? `・最後一次異動 ${lastChange}` : ''}。
   </p>
-  <p class="lede">
-    優惠碼會過期，銀行合作碼多半每月換一次。與其讓你每次重看一整頁，
-    這裡直接列出<b>快失效的</b>和<b>我們改過什麼</b>——包括我們自己查錯後的更正。
-  </p>
 
+  <nav class="jump" aria-label="本頁目錄">
+    <a href="#expiry">近期到期</a>
+    <a href="#price-tools">實付試算</a>
+    <a href="#history">歷次異動</a>
+  </nav>
+  <section id="expiry" aria-label="到期與換版">
+  <div data-as-of={today}>
   <h2>{today} 起 {SOON_DAYS} 天內的已知期限</h2>
   {soon.length === 0 ? (
     <div class="empty">
@@ -96,9 +104,19 @@ const lastChange = CHANGES[0]?.date;
       ))}
     </>
   )}
-  <h2>歷次異動</h2>
+  </div>
+  <p class="old-calendar">日期已變更，已收起上次整理的到期清單。請到<a href="/">品牌頁</a>核對最新期限及適用條件。</p>
+  </section>
+  <nav id="price-tools" class="recheck" aria-labelledby="recheck-title">
+    <h2 id="recheck-title">優惠換了，重新算一次實付</h2>
+    {tools.map(({ brand, href, name, task }) => (
+      <a href={href} data-estimate-entry={brand}>
+        <strong>{name}</strong><span>{task}</span><b aria-hidden="true">→</b>
+      </a>
+    ))}
+  </nav>
+  <h2 id="history">歷次異動</h2>
   <p class="kv">以下為當時的查核紀錄。請以各品牌頁的地區、日期和資格為準。</p>
-  <h2>異動紀錄</h2>
   {CHANGES.map((c) => (
     <div class="codecard" style="padding:18px 20px">
       <div class="benefit" style="font-size:15px">
@@ -117,3 +135,39 @@ const lastChange = CHANGES[0]?.date;
     到時候這裡才會多一條；中間沒事就是沒事。
   </p>
 </Base>
+
+<style>
+  .jump { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 15px; }
+  .jump a { padding: 8px 0; font-weight: 600; }
+  #expiry, #price-tools, #history { scroll-margin-top: 16px; }
+  #expiry h2:first-child { margin-top: 12px; }
+  [data-as-of]:not([hidden]) + .old-calendar { display: none; }
+  .old-calendar { margin: 18px 0; color: var(--muted); }
+  .recheck {
+    margin: 24px 0 32px;
+    padding: 18px clamp(14px, 3vw, 24px) 6px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+  .recheck h2 { margin: 0 0 12px; font-size: 19px; line-height: 1.45; }
+  .recheck a {
+    display: grid;
+    grid-template-columns: 9rem 1fr auto;
+    align-items: center;
+    gap: 0 12px;
+    padding: 13px 0;
+    line-height: 1.55;
+    border-top: 1px solid var(--line);
+    text-decoration: none;
+  }
+  .recheck span { color: var(--fg); font-size: 15px; }
+  .recheck b { font-size: 20px; }
+  .recheck a:hover strong, .recheck a:focus-visible strong { text-decoration: underline; }
+  .recheck a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (max-width: 580px) {
+    .recheck a { grid-template-columns: 1fr auto; }
+    .recheck b { grid-area: 1 / 2 / 3 / 3; }
+    .recheck span { grid-column: 1; font-size: 14px; }
+  }
+</style>

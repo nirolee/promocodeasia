@@ -111,10 +111,12 @@ const example = djbExample(today, false);
 
 <script>
   import { DJB, djbExample, djbRules, estimateDjb, type DjbField } from '../lib/djb-estimate';
+  import { trackEstimate } from '../lib/estimate-events';
   import { todayTW } from '../lib/codes';
 
   const root = document.querySelector<HTMLElement>('#djb-estimate')!;
   const form = root.querySelector('form')!;
+  const steps = trackEstimate(form, 'djb', () => 'djb_estimator');
   const fields = {
     price: form.querySelector<HTMLInputElement>('#djb-price')!,
     points: form.querySelector<HTMLInputElement>('#djb-points')!,
@@ -153,7 +155,7 @@ const example = djbExample(today, false);
       pair.append(term, value);
       return pair;
     }));
-    merchant.dataset.estimateState = demo ? 'unsubmitted' : 'completed';
+    merchant.dataset.estimateState = !demo && steps.completed ? 'completed' : 'unsubmitted';
   }
 
   function clearError() {
@@ -175,8 +177,9 @@ const example = djbExample(today, false);
   function edit() {
     daily.hidden = true;
     clearError();
-    if (list.hidden) return;
+    steps.reset();
     merchant.dataset.estimateState = 'unsubmitted';
+    if (list.hidden) return;
     caption.textContent = '你的方案 · 預估最低實付';
     total.textContent = '—';
     advice.textContent = '填好金額後，按「試算實付金額」查看比較結果。';
@@ -216,7 +219,8 @@ const example = djbExample(today, false);
   window.addEventListener('pageshow', syncDay);
   // 背景分頁的午夜計時器可能延遲，必須在共用的商家點擊統計之前更新。
   merchant.addEventListener('click', syncDay);
-  form.addEventListener('input', edit);
+  merchant.addEventListener('auxclick', syncDay);
+  form.addEventListener('input', event => { edit(); steps.edit(event); });
   form.addEventListener('submit', event => {
     event.preventDefault();
     syncDay();
@@ -229,20 +233,13 @@ const example = djbExample(today, false);
     if (result.field) {
       edit();
       invalid(result.field, result.error);
+      steps.submit(event, false);
       return;
     }
     // 首次合法提交才计数。示例、改值、跨日刷新及相同结果的重复点击均不触发。
-    const alreadyCounted = merchant.dataset.estimateState === 'completed';
+    steps.submit(event, true, result.matched);
     show(result, false);
     ticket.scrollIntoView({ block: 'nearest' });
-    if (!alreadyCounted) {
-      const tag = (window as Window & { gtag?: (...args: unknown[]) => void }).gtag;
-      try {
-        tag?.('event', 'estimate_complete', {
-          brand: 'djb', region: 'TW', placement: 'djb_estimator', matched: result.matched,
-        });
-      } catch { /* 停用統計不影響試算或商家連結。 */ }
-    }
   });
   syncDay();
   form.hidden = false;
