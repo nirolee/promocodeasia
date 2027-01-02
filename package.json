@@ -9,6 +9,7 @@
     "preview": "astro preview",
     "check": "node scripts/lint-codes.mjs",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "prices": "node --experimental-strip-types scripts/check-esim.ts",
     "review": "node --experimental-strip-types scripts/review-queue.mjs",
     "refresh": "python3 scripts/refresh-codes.py",
     "drafts": "tsx scripts/threads-drafts.ts",
@@ -16,6 +17,7 @@
   },
   "dependencies": {
     "astro": "^5.6.1",
-    "@astrojs/sitemap": "^3.3.0"
+    "@astrojs/sitemap": "^3.3.0",
+    "parse5": "7.3.0"
   }
 }

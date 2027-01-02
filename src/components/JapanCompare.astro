@@ -1,0 +1,233 @@
+---
+import { buildPrices } from '../lib/japan-prices.server';
+import { compareJapan, planIds, sources, type Book } from '../lib/japan-esim';
+import snapshot from '../data/japan-prices.json';
+
+const book = await buildPrices(snapshot as Book);
+const start = compareJapan(book, 5, 1, false, Date.now());
+const popular = [3, 5, 7, 10];
+const otherDays = Array.from({length: 30}, (_, i) => i + 1).filter(d => !popular.includes(d));
+const more = start.offers.filter(o => o.alternative).length;
+const stores = [
+  ['yoyogo', 'YOYOGO', sources.yoyogo], ['citimobi', 'Citimobi', sources.citi],
+  ['momobi', 'momobi', sources.momo], ['flysim', 'FLYSIM', sources.fly1],
+];
+---
+<section id="japan-compare" aria-labelledby="jp-title" data-quotes={JSON.stringify(book)}>
+  <header class="trip">
+    <div>
+      <span class="eyebrow">{start.summary}</span>
+      <h2 id="jp-title">{start.headline}</h2>
+    </div>
+    <svg viewBox="0 0 240 92" width="240" height="92" fill="none" aria-hidden="true">
+      <circle cx="166" cy="34" r="26" fill="#ffb283"/>
+      <path d="M20 67 80 24l23 18 49 20 37-17 37 18 20 35H0z" fill="#619d88"/>
+      <path d="m52 44 28-20 23 18-14-5-3 5-7-6-9 6-3-3z" fill="#fff8e4"/>
+      <path d="M5 66Q53 40 113 53t127-5v44H0z" fill="#368066"/>
+      <path d="M119 21h20m-8-5h18m44 18h27m-21-5h7M32 27h16" stroke="#d5ebdc" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M34 76h206" stroke="#93c8a7" stroke-width="4"/>
+      <path d="M55 78v16m46-16v16m46-16v16m46-16v16" stroke="#64aa8b" stroke-width="6"/>
+      <path d="M93 55h147v18H53c-4 0-4-3-1-5l19-9q8-4 22-4" fill="#fcf7e9"/>
+      <path d="m64 63 10-4q4-2 13-2l-4 6zm31-4h9v5h-9zm13 0h9v5h-9zm13 0h9v5h-9zm13 0h9v5h-9zm22 0h9v5h-9zm13 0h9v5h-9zm13 0h9v5h-9zm13 0h9v5h-9zm22 0h9v5h-9zm13 0h9v5h-9z" fill="#174b41"/>
+      <path d="M61 68h179" stroke="#ee844e" stroke-width="2"/>
+      <path d="m21 59-10 21h5L6 92h30L26 80h5zm189 20-8 13h16zm15-6-11 19h22z" fill="#114338"/>
+    </svg>
+  </header>
+  <div class="filters" hidden data-filters>
+    <div role="group" aria-label="上網天數" class="duration">
+      <span class="caption">上網天數</span>
+      <div class="pills">
+        {popular.map(d => <button type="button" data-days={d} aria-pressed={d === 5}>{d} 天</button>)}
+        <select id="jp-more-days" aria-label="其他上網天數" autocomplete="off">
+          <option value="" disabled selected>更多</option>
+          {otherDays.map(d => <option value={d}>{d} 天</option>)}
+        </select>
+      </div>
+    </div>
+    <div role="group" aria-label="每日高速流量" class="volume">
+      <span class="caption">每日高速流量</span>
+      <div class="pills">
+        {[1, 2].map(gb => <button type="button" data-gb={gb} aria-pressed={gb === 1}>{gb} GB</button>)}
+      </div>
+    </div>
+    <label class="arrival">
+      <input id="jp-arrival" type="checkbox" autocomplete="off" />
+      <span>只看抵達後起算的方案 <small>避免提早掃碼少用一天</small></span>
+    </label>
+  </div>
+  <noscript><p>以下是查價當時的 5 天、每日 1 GB 紀錄。開啟 JavaScript 可更換規格和檢查時效，請在官網確認最新價格。</p></noscript>
+  <div class="head">
+    <div role="status" aria-atomic="true">
+      <h3 data-spec>{start.summary}</h3>
+      <span data-status>{start.status}</span>
+      <span data-date hidden={!start.checked}> · 台北時間 <time>{start.checked}</time> 查價</span>
+    </div>
+    <button type="button" id="jp-expand" aria-expanded="false" aria-controls="jp-list" hidden>另有 {more} 條線路</button>
+  </div>
+  <ol id="jp-list" aria-label="各店方案與台幣總價">
+    {planIds.map((_, i) => {
+      const deal = start.offers[i];
+      return (
+        <li hidden={!deal || deal.alternative} data-plan={deal?.plan} class:list={[{best: deal?.cheapest, cached: deal?.cached}]}>
+          <div class="product">
+            <div class="by"><strong data-shop>{deal?.name}</strong><span class="badge" data-badge>{deal?.label}</span></div>
+            <div data-line>{deal?.line}</div>
+            <div class="conditions"><span data-clock>{deal?.clock}</span><span data-after>{deal?.after}</span></div>
+          </div>
+          <div class="price">
+            <div class="was" hidden={!deal?.regular}><span data-before>{deal?.before}</span> <del>{deal?.original}</del></div>
+            <b data-jp-price>{deal?.total}</b>
+            <span data-jp-daily>{deal?.daily}</span>
+          </div>
+          <a class="js-merchant buy" data-placement="japan_compare" data-link-type="official" data-region="TW"
+            data-brand={deal?.brand} target="_blank" rel="nofollow noopener" href={deal?.href} aria-label={deal?.title}>
+            <span data-action>{deal?.action}</span>
+            <svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true">
+              <path d="M3 13 13 3M4 3h9v9" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </a>
+        </li>
+      );
+    })}
+  </ol>
+  <aside class="unavailable" hidden={!!start.offers.length} data-empty>
+    <strong>目前無法比價，請換個條件或到官網查詢。</strong>
+    <p>{stores.map(([brand, name, url]) => <a class="js-merchant" href={url} target="_blank" rel="nofollow noopener"
+      data-brand={brand} data-link-type="official" data-region="TW" data-placement="japan_fallback">{name} ↗</a>)}</p>
+  </aside>
+  <div class="notes">
+    <p>每家先列一張卡的最低標價，特價已含折扣，無需另輸碼。請核對天數、流量與線路，額外費用依結帳頁為準。</p>
+    <details>
+      <summary>如何查價？為什麼有些方案沒列入？</summary>
+      <p>本站重建時從 YOYOGO、Citimobi、momobi 和 FLYSIM 商品頁查價。只比同天數、同每日高速流量的台幣方案。不同線路可能共用供應商。沒有把全程共用流量、吃到飽不降速或會員限定折扣混入。</p>
+      <p>劃線價是商家顯示的對照價，未必是過去成交價。查價時須能選購，未實際付款或開通。若連結重設選項，請手動選回卡片上的規格。</p>
+      <p>查價失敗時，上次查價會單獨標示、不參與排名。超過 36 小時的報價不再顯示。<a href="#djb-estimate">另有 DJB 早鳥或粉絲價？比較含費總額</a></p>
+    </details>
+  </div>
+</section>
+
+<script>
+  import { startComparison } from '../lib/japan-compare';
+  const root = document.getElementById('japan-compare');
+  if (root) startComparison(root);
+</script>
+
+<style>
+  #japan-compare {
+    margin: 22px 0 32px; border-radius: 18px; border: 1px solid var(--line);
+    background: var(--card); box-shadow: var(--shadow); overflow: hidden; scroll-margin-top: 12px;
+    --pad: clamp(16px, 3vw, 26px);
+  }
+  .trip, .head, .by, .buy, .arrival, .pills, #jp-expand { display: flex; align-items: center; }
+  .trip {
+    position: relative; justify-content: space-between; background: #113e34; color: #fff;
+    padding: 17px var(--pad) 18px; overflow: hidden; min-height: 92px;
+  }
+  .trip > div { position: relative; z-index: 1; }
+  .eyebrow { color: #d9f3aa; font-weight: 650; font-size: .79rem; letter-spacing: .1em; }
+  .trip h2 { font-size: 1.5rem; line-height: 1.35; margin: 3px 0 0; text-wrap: balance; }
+  .trip svg { position: absolute; inset: auto 0 0 auto; width: 31%; height: auto; }
+  .filters { display: grid; grid-template-columns: 1.85fr 1fr; gap: 12px 24px; padding: 18px var(--pad) 11px; }
+  button, select, .buy {
+    cursor: pointer; font: inherit; font-size: .94rem; font-weight: 650; color: var(--fg);
+    border-radius: 9px; min-height: 44px; background: var(--card); border: 1px solid var(--line);
+    line-height: 1.3; touch-action: manipulation;
+  }
+  :is(button, select, .buy, input, summary):focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .caption { display: block; font-size: .87rem; font-weight: 650; margin-bottom: 5px; }
+  .pills { gap: 6px; }
+  .pills button { flex: 1; white-space: nowrap; padding: 3px 0; }
+  .pills select { width: 23%; min-width: 76px; padding: 0 6px; font-size: 1rem; text-align: center; }
+  .pills :is(button[aria-pressed=true], select.chosen) {
+    color: var(--accent); background: var(--accent-soft); border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+  .pills :is(button, select):hover, #jp-expand:hover { border-color: var(--accent); }
+  .arrival { grid-column: 1 / -1; gap: 8px; font-size: .88rem; cursor: pointer; min-height: 38px; }
+  .arrival input { accent-color: #116b49; margin: 0; width: 18px; height: 18px; }
+  .arrival small { margin-left: 4px; font-size: .82rem; color: var(--muted); }
+  .head { gap: 6px 12px; justify-content: space-between; padding: 15px var(--pad) 12px; border-top: 1px dashed var(--line); }
+  h3 { font-size: 1.06rem; line-height: 1.4; margin: 0 0 3px; color: var(--fg); }
+  .head [role=status] { color: var(--muted); font-size: .8rem; line-height: 1.55; }
+  #jp-expand { flex: none; color: var(--accent); padding: 0 12px; font-size: .85rem; }
+  ol { padding: 0 var(--pad); margin: 0; list-style: none; }
+  li {
+    display: grid; align-items: center; grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 12px 24px; border-top: 1px solid var(--line); padding: 17px 16px; font-size: .88rem; line-height: 1.5;
+  }
+  li:first-child:not(.best), li.best + li:not(.best) { border-top: 0; }
+  li.best { border: 1px solid var(--accent); background: var(--accent-soft); border-radius: 13px; padding: 17px 15px; }
+  .best + .best { margin-top: 9px; }
+  .by { gap: 4px 9px; flex-wrap: wrap; margin-bottom: 3px; }
+  strong { font-size: 1.05rem; }
+  .badge { color: var(--muted); font-size: .77rem; font-weight: 600; }
+  .best .badge { background: var(--accent); color: var(--card); padding: 2px 8px; border-radius: 5px; }
+  .cached .badge { color: var(--warn); }
+  [data-line] { font-weight: 600; }
+  .conditions, .price { display: grid; gap: 2px; font-size: .81rem; color: var(--muted); }
+  .conditions { margin-top: 4px; }
+  .best .conditions, .best .price { color: var(--fg); }
+  .price { text-align: right; font-variant-numeric: tabular-nums; }
+  [data-jp-price] { color: var(--fg); font-size: 1.55rem; letter-spacing: -.035em; line-height: 1.22; }
+  .best [data-jp-price] { color: var(--accent); font-size: 1.78rem; }
+  .was { font-size: .76rem; }
+  .buy {
+    gap: 7px; color: var(--accent); border-color: var(--accent); padding: 8px 13px;
+    justify-content: center; white-space: nowrap; font-size: .88rem; text-decoration: none;
+  }
+  .best .buy, .buy:hover { background: var(--accent); color: var(--card); }
+  .best .buy:hover { background: var(--code-bg); color: var(--code-fg); }
+  .notes, .unavailable { padding: 14px var(--pad); font-size: .82rem; line-height: 1.7; }
+  .notes { background: var(--bg-soft); color: var(--muted); }
+  .unavailable { margin: 0 var(--pad) 16px; background: var(--warn-soft); border-radius: 10px; }
+  .unavailable a { display: inline-block; padding: 6px 12px 5px 0; }
+  p { margin: 0 0 5px; }
+  summary { color: var(--accent); font-weight: 650; padding: 4px 0; cursor: pointer; }
+  noscript p { margin: 10px var(--pad); font-size: .92rem; }
+  @media (max-width: 730px) {
+    .filters { gap: 10px 15px; }
+    li { column-gap: 14px; padding-inline: 8px; }
+    .buy { padding-inline: 9px; }
+  }
+  @media (max-width: 630px) {
+    #japan-compare { margin: 17px -6px 26px; --pad: 14px; }
+    .trip { min-height: 84px; padding-block: 12px; }
+    .trip > div { max-width: 65%; }
+    .trip h2 { font-size: 1.21rem; }
+    .trip svg { width: 41%; }
+    .eyebrow { font-size: .71rem; }
+    .filters { display: block; padding-block: 10px 6px; }
+    .volume { display: grid; grid-template-columns: 1fr 1.88fr; align-items: center; gap: 9px; margin-top: 12px; }
+    .volume .caption { margin: 0; }
+    .arrival { font-size: .83rem; margin-top: 7px; gap: 6px; }
+    .arrival small { font-size: .76rem; }
+    .arrival input { flex: none; }
+    .head { position: relative; padding-block: 13px 11px; display: block; }
+    h3 { font-size: 1rem; padding-right: 112px; min-height: 26px; }
+    .head [role=status] { font-size: .75rem; }
+    #jp-expand { position: absolute; right: var(--pad); top: 4px; border: none; padding: 2px 0; font-size: .78rem; min-height: 40px; }
+    li, li.best { padding: 13px 12px; grid-template-columns: 1fr auto; row-gap: 0; }
+    .product { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 6px; }
+    .by, .conditions { grid-column: 1 / -1; }
+    .by { margin: 0; justify-content: space-between; }
+    .conditions { font-size: .78rem; margin-top: 4px; gap: 0; }
+    [data-line] { font-size: .84rem; }
+    .price { text-align: left; margin-top: 10px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 7px; }
+    .was { width: 100%; font-size: .76rem; }
+    [data-jp-price], .best [data-jp-price] { font-size: 1.47rem; }
+    [data-jp-daily] { font-size: .75rem; }
+    .buy { margin-top: 10px; min-width: 101px; }
+    .notes { font-size: .8rem; }
+  }
+  @media (max-width: 380px) {
+    .pills { gap: 4px; }
+    .pills button { font-size: .85rem; }
+    .pills select { min-width: 70px; padding: 0 2px; }
+    .arrival small { display: block; margin: 0; }
+    .trip svg { width: 37%; }
+    .trip h2 { font-size: 1.07rem; }
+    .volume { grid-template-columns: 94px 1fr; }
+    .buy { min-width: 92px; gap: 4px; }
+    .head [role=status] { font-size: .75rem; }
+  }
+</style>

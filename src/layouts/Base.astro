@@ -136,6 +136,7 @@ if (breadcrumb && breadcrumb.length) {
           ...(out.dataset.estimateState && { estimate_state: out.dataset.estimateState }),
         };
         ev('merchant_outbound', params);
+        if (out.dataset.placement === 'japan_compare') ev('esim_compare_outbound', params);
         if (params.estimate_state === 'completed') ev('estimate_outbound', params);
         return;
       }

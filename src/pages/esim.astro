@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import { BRANDS, type Code } from '../data/brands';
 import CodeCard from '../components/CodeCard.astro';
 import DjbEstimate from '../components/DjbEstimate.astro';
+import JapanCompare from '../components/JapanCompare.astro';
 import { DJB } from '../lib/djb-estimate';
 import { liveCodes, todayTW, isSitewide } from '../lib/codes';
 const today = todayTW();
@@ -33,15 +34,20 @@ const KLOOK_ESIM = 'https://www.klook.com/zh-TW/esim/';
 const klookEsimHref = klook.affiliateUrl ? `${klook.affiliateUrl}?ulp=${encodeURIComponent(KLOOK_ESIM)}` : KLOOK_ESIM;
 const klookLinkType = klook.affiliateUrl ? 'affiliate' : 'official';
 
-const pageTitle = 'DJB eSIM 折扣碼｜日本上網早鳥、點數與實付比較 - PromoCodeAsia';
-const desc = '日本 eSIM 推薦連結的粉絲折扣比較便宜嗎？填入 DJB 早鳥價、連結折後價與另收手續費，直接比實付和每天省多少。也可用原價比較點數折抵。';
+const pageTitle = '日本 eSIM 比價｜每日 1GB、2GB 官網特價與 DJB 折扣碼試算 - PromoCodeAsia';
+const desc = '選日本旅行天數和每日高速流量，比較台幣總價、每天費用、降速和起算時間。直接前往相同規格的官網優惠，或試算 DJB 早鳥、點數和粉絲連結折後價。';
 ---
 <Base
   title={pageTitle}
   description={desc}
-  breadcrumb={[{ name: '首頁', url: '/' }, { name: '日本 eSIM 折扣碼', url: '/esim/' }]}>
-  <h1>DJB eSIM 折扣碼與日本上網實付試算</h1>
-  <p class="lede">先選相同天數、流量和限速。還沒有報價？<a class="js-merchant" data-brand="djb" data-region="TW" data-link-type="official" data-placement="djb_quote" href={DJB.product} rel="nofollow noopener" target="_blank">查 DJB 日本方案 ↗</a></p>
+  breadcrumb={[{ name: '首頁', url: '/' }, { name: '日本 eSIM 比價', url: '/esim/' }]}>
+  <div class="page-heading">
+    <h1>日本 eSIM 比價</h1>
+    <a href="#djb-estimate">DJB 折扣試算 ↓</a>
+  </div>
+  <JapanCompare />
+  <h2>DJB eSIM 折扣碼與日本上網實付試算</h2>
+  <p class="lede">部分地區顯示台幣卻以美元收款。請先確認結帳幣別，再用含費台幣價比較。<a class="js-merchant" data-brand="djb" data-region="TW" data-link-type="official" data-placement="djb_quote" href={DJB.product} rel="nofollow noopener" target="_blank">查 DJB 日本方案 ↗</a></p>
   <DjbEstimate today={today} />
   <section class="trust">
     <h2>推薦連結的粉絲折扣怎麼確認？</h2>
@@ -90,6 +96,13 @@ const desc = '日本 eSIM 推薦連結的粉絲折扣比較便宜嗎？填入 DJ
 </Base>
 
 <style>
+  .page-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
+  .page-heading h1 { margin: 0; }
+  .page-heading a { padding: 6px 0; font-size: .88rem; }
+  @media (max-width: 350px) {
+    .page-heading h1 { font-size: 1.34rem; }
+    .page-heading a { font-size: .8rem; }
+  }
   /* 只调整本页的窄屏导航，避免品牌名和三个链接在 390px 下挤成单字。 */
   @media (max-width: 500px) {
     :global(.topbar .wrap) { height: auto; min-height: 54px; padding-block: 10px; gap: 5px 12px; flex-wrap: wrap; }

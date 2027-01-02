@@ -36,7 +36,7 @@ export function estimateSteps(send: Send) {
 }
 
 // 观察首个输入框，避免把长表单的页首标题或后台标签页当成实际曝光。
-function watchField(input: HTMLInputElement, view: () => void) {
+export function watchField(input: Element, view: () => void) {
   if (typeof IntersectionObserver !== 'function') return () => {};
   let timer: number | undefined;
   function cancel() {
