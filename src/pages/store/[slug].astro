@@ -1,5 +1,6 @@
 ---
 import AgodaCards from '../../components/AgodaCards.astro';
+import AiraloEstimate from '../../components/AiraloEstimate.astro';
 import Base from '../../layouts/Base.astro';
 import KkdayOrderPicker from '../../components/KkdayOrderPicker.astro';
 import { kkdayPickerOffers } from '../../lib/kkday-order-picker';
@@ -23,10 +24,13 @@ const initials = brand.nameEn.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase(
 const term = brand.term ?? '優惠碼';
 const alt = term === '折扣碼' ? '優惠碼' : '折扣碼';
 const agoda = brand.slug === 'agoda';
-const pageTitle = agoda ? 'Agoda 信用卡優惠與折扣碼｜玉山、富邦實付試算 - PromoCodeAsia' : codes.length
+const airalo = brand.slug === 'airalo' ? brand.codes.find(c => c.code === 'APBLOG15') : undefined;
+const pageTitle = airalo ? 'Airalo 折扣碼｜85 折上限試算與結帳步驟 - PromoCodeAsia'
+  : agoda ? 'Agoda 信用卡優惠與折扣碼｜玉山、富邦實付試算 - PromoCodeAsia' : codes.length
   ? `${brand.name}${term}｜台港地區、付款資格及官方條款 - PromoCodeAsia`
   : `${brand.name}${term}｜核對紀錄與官方活動入口 - PromoCodeAsia`;
-const pageDesc = agoda ? '比較台灣玉山與台北富邦 Mastercard 的 Agoda 訂房條件、稅前折抵上限及含稅總額。查專屬訂房入口、入住期限與不可併用規則。' : `${brand.name}${term}（${alt}）按地區列出資格、核對日期與來源。待複核舊碼另列，優惠名額及合資格商品請在官方結帳頁確認。`;
+const pageDesc = airalo ? 'Airalo 85 折最多省多少？輸入 eSIM 美元金額，比較最高折 US$3 時的實付與未折抵原價。附官方條款及用碼步驟，台港資格和名額需另確認。'
+  : agoda ? '比較台灣玉山與台北富邦 Mastercard 的 Agoda 訂房條件、稅前折抵上限及含稅總額。查專屬訂房入口、入住期限與不可併用規則。' : `${brand.name}${term}（${alt}）按地區列出資格、核對日期與來源。待複核舊碼另列，優惠名額及合資格商品請在官方結帳頁確認。`;
 const newCustomerCodes = codes.filter(c => c.customer === '新客');
 // 出站链接：联盟批下来之前先用官方地址。
 // 为什么不等联盟批：读者看完码在这页是死路一条，没有任何下一步。
@@ -67,6 +71,7 @@ const showCardIndex = cardGroups.length >= 8;
     </div>
   </div>
   {agoda && <AgodaCards />}
+  {airalo && <AiraloEstimate terms={airalo} today={today} />}
   {['kkday','klook','iherb','agoda'].includes(brand.slug) && <p class="kv"><a href="/discount-value/#discount">用打折計算機比折數券與滿額折</a> · <a href="/esim/#djb-estimate">比較日本 eSIM 實付</a></p>}
   <ReviewSummary codes={brand.codes} today={today} />
   <p class="kv">依 <span data-review-date>{today}</span> 判定，按地區與券碼計算。只核對公開條款，未驗證兌換或剩餘名額。</p>
@@ -116,7 +121,7 @@ const showCardIndex = cardGroups.length >= 8;
       <CodeCard coupon={c} brand={brand.slug} anchor={anchorOf.has(c) ? `card-${encodeURIComponent(anchorOf.get(c)!)}` : undefined} />
     ))}
     <div class="empty" id="codes-empty" data-review-empty hidden={codes.length > 0}>
-      <strong>目前沒有近期核對的公開碼。</strong>
+      <strong>{airalo ? '目前沒有已確認適用台港的公開碼。' : '目前沒有近期核對的公開碼。'}</strong>
       <p>可前往官方入口查看最新活動。{lastDropped && `已知上次到期日為 ${lastDropped}。`}</p>
     </div>
   </section>
@@ -175,9 +180,10 @@ const showCardIndex = cardGroups.length >= 8;
       class="js-merchant outbtn"
       href={merchantHref}
       data-brand={brand.slug}
+      data-placement={airalo ? 'airalo_campaign' : undefined}
       data-link-type={isAffiliate ? 'affiliate' : 'official'}
       rel={isAffiliate ? 'sponsored noopener' : 'nofollow noopener'}
-      target="_blank">前往 {brand.name} 官方網站 →</a>
+      target="_blank">{airalo && isAffiliate ? '前往 Airalo 活動頁 →' : `前往 ${brand.name} 官方網站 →`}</a>
     {isAffiliate && <span class="kv" style="display:block;margin-top:6px">這是合作推廣連結；是否使用不影響你所付的價格。</span>}
   </p>
 

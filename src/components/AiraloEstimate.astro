@@ -1,0 +1,194 @@
+---
+import type { Code } from '../data/brands';
+import { canExplainCap, estimateAiralo } from '../lib/airalo-estimate';
+
+interface Props { terms: Code; today: string }
+const { terms, today } = Astro.props;
+const { verifiedAt, expiresAt = '' } = terms;
+const recent = canExplainCap(verifiedAt, expiresAt, today);
+const demo = estimateAiralo('30')!;
+---
+<section id="airalo-estimate" aria-labelledby="airalo-heading" data-checked={verifiedAt} data-end={expiresAt}>
+  <header>
+    <div>
+      <a class="eyebrow" href="#airalo-terms" data-jump hidden={!recent}>{terms.code} · 查看用法與限制 ↓</a>
+      <h2 id="airalo-heading">85 折，最多省 US$3</h2>
+    </div>
+    <span class="status">台港資格與名額待確認</span>
+  </header>
+  <p class="lead">若符合資格，US$20 就達上限。買 US$30 的方案省 US$3，實際只省 10%。</p>
+  <p data-paused role="status" hidden={recent}>這是歷史算例。條款待更新，已暫停試算，請以官方結帳金額為準。</p>
+  <div class="calculator" hidden={!recent}>
+    <form hidden novalidate autocomplete="off" aria-label="Airalo 美元試算">
+      <label for="airalo-price">折扣前的 eSIM 金額</label>
+      <div class="entry">
+        <span>US$</span>
+        <input id="airalo-price" inputmode="decimal" required aria-describedby="airalo-help" placeholder="例如 25.50" />
+      </div>
+      <div class="examples" aria-label="預覽不同金額" role="group">
+        {[10,20,30].map(n => <button type="button" data-example={n} aria-label={'預覽 US$' + n + ' 範例'}>US${n}</button>)}
+      </div>
+      <p id="airalo-help">若官網顯示其他幣別，請先切換至 USD。這裡只算美元，不含稅費。</p>
+      <p id="airalo-error" hidden role="alert">請填 US$0.01 到 US$1,000,000，可輸入兩位小數。</p>
+      <button type="submit">試算折後金額</button>
+    </form>
+    <div class="receipt" aria-live="polite" aria-atomic="true" role="status">
+      <span data-caption>US$30 範例 · 若折扣適用</span>
+      <strong data-total>{demo.total}</strong>
+      <p data-tip>省 {demo.saving}。{demo.hint}</p>
+      <dl>
+        <div><dt>按 15% 計算</dt><dd data-nominal>{demo.nominal}</dd></div>
+        <div><dt>考慮上限後可折</dt><dd data-saving>{demo.saving}</dd></div>
+        <div><dt>若未套用，仍付</dt><dd data-original>{demo.original}</dd></div>
+      </dl>
+    </div>
+  </div>
+  <noscript>開啟 JavaScript 即可輸入自己的金額。</noscript>
+  <div class="actions">
+    <a class="js-merchant" data-brand="airalo" data-link-type="official" data-placement="airalo_plans"
+      data-estimate-state="unsubmitted" href="https://www.airalo.com/zh-TW" rel="nofollow noopener" target="_blank">到 Airalo 查方案與價格 ↗</a>
+    <a href="/esim/#djb-estimate">比較日本 eSIM 台幣報價</a>
+  </div>
+  <div class="terms" id="airalo-terms" data-terms hidden={!recent}>
+    <p><b>{terms.code} 怎麼用？</b> 登入後在結帳頁選「使用 Airmoney 或代碼」，選「代碼」並輸入。付款前先看明細有沒有折抵。</p>
+    <p>需有帳號且未用過本活動，每人限一次，不能與其他優惠或 Airmoney 併用。總限量 10,000 次，可能提早結束。台港適用資格及名額未確認。</p>
+    <p>限信用卡、簽帳金融卡、PayPal、Alipay、Apple Pay 或 Google Pay。金額以美分四捨五入，實付依結帳頁為準。</p>
+    <a class="js-source" data-brand="airalo" data-code-id={terms.code} href={terms.source} target="_blank" rel="nofollow noopener">查官方活動條款 ↗</a>
+    <a class="js-source" data-brand="airalo" data-code-id="redemption_help" href="https://www.airalo.com/zh-TW/help/affiliates-partnerships/JWVHG1H2NHJ7/how-do-i-redeem-a-discount-code/J6156QQH6MIJ" target="_blank" rel="nofollow noopener">官方兌換教學 ↗</a>
+    <span class="stamp">{verifiedAt} 核對折抵規則</span>
+  </div>
+</section>
+
+<script>
+  import { canExplainCap, estimateAiralo } from '../lib/airalo-estimate';
+  import { trackEstimate } from '../lib/estimate-events';
+  import { todayTW } from '../lib/codes';
+
+  const root = document.querySelector<HTMLElement>('#airalo-estimate')!;
+  const form = root.querySelector('form')!;
+  const price = form.querySelector('input')!;
+  const error = form.querySelector<HTMLElement>('#airalo-error')!;
+  const caption = root.querySelector('[data-caption]')!;
+  const total = root.querySelector('[data-total]')!;
+  const tip = root.querySelector('[data-tip]')!;
+  const lines = root.querySelector('dl')!;
+  const links = document.querySelectorAll<HTMLAnchorElement>('a.js-merchant[data-brand="airalo"]');
+  const steps = trackEstimate(form, 'airalo', () => 'airalo_cap');
+  function updateLinks() {
+    for (const a of links) a.dataset.estimateState = steps.completed ? 'completed' : 'unsubmitted';
+  }
+  function edit() {
+    steps.reset();
+    updateLinks();
+    error.hidden = true;
+    price.removeAttribute('aria-invalid');
+    price.removeAttribute('aria-errormessage');
+    caption.textContent = '若折扣適用';
+    total.textContent = '—';
+    tip.textContent = '填好金額，按「試算折後金額」查看明細。';
+    lines.hidden = true;
+  }
+  function show(result: NonNullable<ReturnType<typeof estimateAiralo>>, sample: boolean) {
+    caption.textContent = sample ? result.original + ' 範例 · 若折扣適用' : '你的試算 · 若折扣適用';
+    total.textContent = result.total;
+    tip.textContent = '省 ' + result.saving + '。' + result.hint;
+    root.querySelector('[data-nominal]')!.textContent = result.nominal;
+    root.querySelector('[data-saving]')!.textContent = result.saving;
+    root.querySelector('[data-original]')!.textContent = result.original;
+    lines.hidden = false;
+  }
+  function sync() {
+    const current = canExplainCap(root.dataset.checked!, root.dataset.end!, todayTW());
+    if (!current && !form.hidden) edit();
+    root.querySelector<HTMLElement>('[data-paused]')!.hidden = current;
+    root.querySelector<HTMLElement>('.calculator')!.hidden = !current;
+    root.querySelector<HTMLElement>('[data-terms]')!.hidden = !current;
+    root.querySelector<HTMLElement>('[data-jump]')!.hidden = !current;
+    form.hidden = !current;
+    return current;
+  }
+  document.addEventListener('review-date-changed', sync);
+  window.addEventListener('pageshow', sync);
+  for (const a of links) {
+    a.addEventListener('click', sync);
+    a.addEventListener('auxclick', sync);
+  }
+  form.addEventListener('input', e => { edit(); steps.edit(e); });
+  for (const button of form.querySelectorAll<HTMLButtonElement>('[data-example]')) {
+    button.addEventListener('click', () => {
+      if (!sync()) return;
+      edit();
+      price.value = button.dataset.example!;
+      show(estimateAiralo(price.value)!, true);
+    });
+  }
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    if (!sync()) return;
+    const result = estimateAiralo(price.value);
+    if (!result) {
+      edit();
+      steps.submit(e, false);
+      error.hidden = false;
+      price.setAttribute('aria-invalid', 'true');
+      price.setAttribute('aria-errormessage', error.id);
+      price.focus();
+      return;
+    }
+    steps.submit(e, true);
+    show(result, false);
+    updateLinks();
+    root.querySelector('.actions')!.scrollIntoView({ block: 'nearest' });
+  });
+  sync();
+</script>
+
+<style>
+  #airalo-estimate {
+    border: 1px solid var(--line); border-radius: 18px; background: var(--card); box-shadow: var(--shadow);
+    padding: clamp(15px, 3vw, 26px); margin: 20px 0 26px; scroll-margin-top: 12px;
+    line-height: 1.55; font-variant-numeric: tabular-nums;
+  }
+  header, .actions, dl div, .entry, .examples { display: flex; align-items: center; gap: 10px; }
+  header, .actions { flex-wrap: wrap; justify-content: space-between; }
+  .eyebrow { font-size: .78rem; font-weight: 700; letter-spacing: .07em; color: var(--accent); }
+  #airalo-heading { margin: 4px 0 0; font-size: clamp(1.28rem, 3vw, 1.65rem); line-height: 1.28; }
+  .status, #airalo-error, [data-paused] { padding: 6px 10px; border-radius: 8px; background: var(--warn-soft); font-size: .85rem; }
+  .lead { margin: 10px 0 18px; font-size: .95rem; }
+  .calculator { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  form, .receipt { min-width: 0; }
+  label { font-size: .93rem; font-weight: 650; }
+  .entry { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; color: var(--muted); margin-top: 6px; }
+  input { min-width: 0; width: 100%; border: 0; font: inherit; font-weight: 650; color: var(--fg); background: none; outline: 0; min-height: 46px; text-align: right; }
+  input::placeholder { color: var(--muted); font-weight: 400; }
+  .entry:focus-within, button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .examples { margin-top: 10px; gap: 8px; }
+  button { cursor: pointer; border: 0; border-radius: 10px; font: inherit; font-weight: 700; }
+  .examples button { flex: 1; background: var(--accent-soft); color: var(--accent); padding: 6px 2px; min-height: 44px; font-size: .91rem; }
+  button[type=submit] { width: 100%; min-height: 48px; background: var(--accent); color: var(--card); }
+  button:hover { filter: brightness(1.08); }
+  #airalo-help, .terms { color: var(--muted); font-size: .85rem; }
+  #airalo-help { margin: 9px 0 14px; }
+  .receipt { background: #124c40; border-radius: 14px; color: #fff; padding: 17px 19px 12px; overflow: hidden; font-size: .89rem; }
+  .receipt strong { display: block; font: 750 clamp(1.75rem, 4vw, 2.32rem)/1.25 Arial, sans-serif; letter-spacing: -.035em; color: #def59b; overflow-wrap: anywhere; margin-top: 5px; }
+  .receipt p, .terms p { margin: 6px 0; }
+  dl { margin: 14px 0 0; border-top: 1px dashed #99c1b6; position: relative; padding-top: 7px; }
+  dl::before, dl::after { content: ''; height: 18px; width: 18px; position: absolute; top: -10px; border-radius: 50%; background: var(--card); }
+  dl::before { left: -28px; }
+  dl::after { right: -28px; }
+  dl div { justify-content: space-between; padding: 4px 0; }
+  dd { margin: 0; font-weight: 650; overflow-wrap: anywhere; text-align: right; }
+  .terms { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; scroll-margin-top: 12px; }
+  .terms b { color: var(--fg); }
+  .stamp { display: inline-block; }
+  .terms a { display: inline-block; padding: 8px 12px 8px 0; }
+  .actions { font-size: .92rem; margin-top: 10px; scroll-margin-block: 12px; }
+  .actions a { padding: 10px 0; }
+  .actions .js-merchant { font-weight: 700; }
+  @media (max-width: 680px) {
+    .calculator { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .actions { gap: 0; }
+    .lead { font-size: .9rem; }
+  }
+  form[hidden] + .receipt { grid-column: 1 / -1; }
+</style>

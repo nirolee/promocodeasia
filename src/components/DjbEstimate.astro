@@ -1,17 +1,16 @@
 ---
-import { DJB, djbExample, djbRules } from '../lib/djb-estimate';
+import { DJB, djbLinkExample, djbRules } from '../lib/djb-estimate';
 
 interface Props { today: string }
 const { today } = Astro.props;
 const rules = djbRules(today);
-// 靜態快取可能跨年。只有在裝置確認台北日期後，才把限時銀行券加入範例。
-const example = djbExample(today, false);
+const example = djbLinkExample();
 ---
 <section id="djb-estimate" aria-labelledby="djb-heading" data-asof={today}>
   <div class="intro">
     <div>
       <div class="kicker">台灣出發 <span aria-hidden="true">→</span> 日本　/　DJB eSIM</div>
-      <h2 id="djb-heading"><span>DJB eSIM 折扣碼和點數，</span><span>哪個更省？</span></h2>
+      <h2 id="djb-heading">粉絲連結有比 DJB 早鳥價省嗎？</h2>
     </div>
     <svg aria-hidden="true" viewBox="0 0 148 74" width="130" height="65">
       <defs><clipPath id="djb-landscape"><rect x="1" y="1" width="144" height="71" rx="36"/></clipPath></defs>
@@ -34,9 +33,27 @@ const example = djbExample(today, false);
   <div class="compare">
     <form hidden novalidate autocomplete="off" aria-label="DJB 實付試算">
       <div class="inputs">
-        <label class="field" for="djb-price">折扣前原價
+        <label class="field" for="djb-early">DJB 早鳥或會員價
+          <span class="entry"><span>NT$</span><input id="djb-early" inputmode="numeric" placeholder="例如 515" aria-describedby="djb-link-hint"/></span>
+        </label>
+        <label class="field" for="djb-other">粉絲連結折後價
+          <span class="entry"><span>NT$</span><input id="djb-other" inputmode="numeric" placeholder="例如 510" aria-describedby="djb-link-hint"/></span>
+        </label>
+      </div>
+      <p id="djb-link-hint" class="hint">填 DJB 含費價與推薦連結或其他平台的折後價，不用貼連結。</p>
+      <div class="inputs">
+        <label class="field" for="djb-fee">連結另收手續費
+          <span class="entry"><span>NT$</span><input id="djb-fee" inputmode="numeric" placeholder="已含填 0" aria-describedby="djb-fee-hint"/></span>
+        </label>
+        <label class="field" for="djb-days">上網天數
+          <span class="entry"><input id="djb-days" inputmode="numeric" placeholder="選填"/><span>天</span></span>
+        </label>
+      </div>
+      <p id="djb-fee-hint" class="hint">已含手續費請留空或填 0。填天數可看每天省多少。</p>
+      <div class="inputs extra">
+        <label class="field" for="djb-price">DJB 原價
           <span class="entry"><span>NT$</span>
-            <input id="djb-price" inputmode="numeric" required placeholder="例如 600" aria-describedby="djb-base-hint" />
+            <input id="djb-price" inputmode="numeric" placeholder="選填" aria-describedby="djb-base-hint" />
           </span>
         </label>
         <label class="field" for="djb-points">
@@ -47,31 +64,13 @@ const example = djbExample(today, false);
           </span>
         </label>
       </div>
-      <p id="djb-base-hint" class="hint">若官網已打折，請把折後價填在「早鳥或會員價」，避免重複折扣。</p>
+      <p id="djb-base-hint" class="hint">比點數折抵才需原價。早鳥價不再扣點。</p>
       <label class="check" hidden={!rules.coupon} data-fubon-option>
         <input id="djb-coupon" type="checkbox" disabled={!rules.coupon} />
         <span>已領台北富邦 9 折券，會刷指定卡
           <small>至 {DJB.fubon.ends}，不可和點數或其他優惠併用。</small>
         </span>
       </label>
-      <p class="hint" role="status" data-bank-ended hidden></p>
-      <div class="inputs djb-extra">
-        <label class="field" for="djb-early">早鳥或會員價
-          <span class="entry"><span>NT$</span><input id="djb-early" inputmode="numeric" placeholder="選填"/></span>
-        </label>
-        <label class="field" for="djb-days">上網天數
-          <span class="entry"><input id="djb-days" inputmode="numeric" placeholder="選填"/><span>天</span></span>
-        </label>
-      </div>
-      <label class="field" for="djb-other">其他平台報價 <span class="optional">選填</span>
-        <span class="entry"><span>NT$</span>
-          <input id="djb-other" inputmode="numeric" placeholder="同規格的促銷價或其他平台價格" />
-        </span>
-      </label>
-      <label class="field djb-extra" for="djb-fee">其他平台另收手續費
-        <span class="entry"><span>NT$</span><input id="djb-fee" inputmode="numeric" placeholder="已含手續費請留空"/></span>
-      </label>
-      <p class="hint">只比相同天數、流量與限速的方案。早鳥價請填已含費用的金額。</p>
       <p id="djb-error" role="alert" hidden></p>
       <button type="submit">試算實付金額</button>
     </form>
@@ -81,8 +80,9 @@ const example = djbExample(today, false);
         <div class="total">
           <div data-caption>試算範例 · 預估最低實付</div>
           <strong data-total>{example.total}</strong>
-          <p data-daily hidden></p>
-          <p data-advice>{example.advice}</p>
+          <p data-comparison>{example.comparison}</p>
+          <p data-daily>{example.daily}</p>
+          <p data-advice>{example.nextStep}</p>
         </div>
         <dl>
           {example.rows.map(row => <div class:list={{ best: row.best }}><dt>{row.label}</dt><dd>{row.price}</dd></div>)}
@@ -95,6 +95,7 @@ const example = djbExample(today, false);
   </div>
 
   <div class="notes">
+    <p role="status" data-bank-ended hidden></p>
     <p id="djb-points-hint">
       <span data-points-live hidden={!rules.points}>1 點抵 NT$1，請填本次結帳可用的點數。用券可保留點數，兩者不能併用。</span>
       <span data-points-stale hidden={rules.points}>點數規則待複核，請直接填寫結帳頁確認的可折抵金額。</span>
@@ -110,7 +111,7 @@ const example = djbExample(today, false);
 </section>
 
 <script>
-  import { DJB, djbExample, djbRules, estimateDjb, type DjbField } from '../lib/djb-estimate';
+  import { DJB, djbLinkExample, djbRules, estimateDjb, type DjbField } from '../lib/djb-estimate';
   import { trackEstimate } from '../lib/estimate-events';
   import { todayTW } from '../lib/codes';
 
@@ -134,16 +135,19 @@ const example = djbExample(today, false);
   const caption = receipt.querySelector('[data-caption]')!;
   const total = receipt.querySelector('[data-total]')!;
   const advice = receipt.querySelector('[data-advice]')!;
+  const comparison = receipt.querySelector<HTMLElement>('[data-comparison]')!;
   const daily=root.querySelector<HTMLElement>('[data-daily]')!;
   let day = '';
   let rules = djbRules(root.dataset.asof!);
 
-  function show(result: ReturnType<typeof djbExample>, demo: boolean) {
+  function show(result: ReturnType<typeof djbLinkExample>, demo: boolean) {
     caption.textContent = demo ? '試算範例 · 預估最低實付' : '你的方案 · 預估最低實付';
     total.textContent = result.total;
+    comparison.textContent = result.comparison;
+    comparison.hidden = !result.comparison;
     daily.textContent = result.daily;
     daily.hidden = !result.daily;
-    advice.textContent = result.advice;
+    advice.textContent = result.nextStep;
     list.hidden = false;
     list.replaceChildren(...result.rows.map(row => {
       const pair = document.createElement('div');
@@ -176,6 +180,7 @@ const example = djbExample(today, false);
 
   function edit() {
     daily.hidden = true;
+    comparison.hidden = true;
     clearError();
     steps.reset();
     merchant.dataset.estimateState = 'unsubmitted';
@@ -196,8 +201,7 @@ const example = djbExample(today, false);
     root.dataset.asof = day;
     const ended = root.querySelector<HTMLElement>('[data-bank-ended]')!;
     ended.hidden = day <= DJB.fubon.ends;
-    ended.textContent = ended.hidden ? '' : '台北富邦本期 9 折券已於 ' + DJB.fubon.ends +
-      ' 到期，本次不計入。請按結帳頁重新確認可折抵的金額。';
+    ended.textContent = ended.hidden ? '' : '台北富邦 9 折券已於 ' + DJB.fubon.ends + ' 到期，本次不計入。';
     if (!initial && next.coupon === rules.coupon && next.points === rules.points) return;
     // 銀行活動贈點也可能在年底到期。保留兩個報價，請使用者重新確認可用折抵。
     if (next.points !== rules.points || (rules.coupon && !next.coupon)) fields.points.value = '';
@@ -212,7 +216,7 @@ const example = djbExample(today, false);
     root.querySelector('[data-points-unit]')!.textContent = rules.points ? '點' : '元';
     clearError();
     if (Object.values(fields).some(field=>field.value)) edit();
-    else show(djbExample(day), true);
+    else show(djbLinkExample(), true);
   }
 
   document.addEventListener('review-date-changed', syncDay);
@@ -263,7 +267,7 @@ const example = djbExample(today, false);
   #djb-heading { margin: 5px 0 0; font-size: clamp(1.22rem, 3vw, 1.55rem); line-height: 1.35; text-wrap: balance; }
   #djb-heading span { display: inline-block; }
   .compare { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,.96fr); gap: 24px; align-items: start; }
-  .inputs { display: grid; grid-template-columns: 1.13fr 1fr; gap: 12px; }
+  .inputs { display: grid; grid-template-columns: 1.07fr 1fr; gap: 12px; }
   .field { display: block; font-size: .9rem; font-weight: 650; min-width: 0; }
   .entry {
     color: var(--muted); gap: 7px; margin-top: 5px; padding: 0 11px; min-height: 46px;
@@ -272,15 +276,15 @@ const example = djbExample(today, false);
   .entry:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
   .entry input { background: none; border: 0; padding: 6px 0; color: var(--fg); width: 100%; min-width: 0; font: inherit; font-size: 1rem; font-weight: 650; outline: 0; }
   .entry input::placeholder { color: var(--muted); font-size: .85rem; font-weight: 400; opacity: 1; }
-  .optional, .hint, .notes, small { color: var(--muted); font-size: .81rem; font-weight: 400; }
+  .hint, .notes, small { color: var(--muted); font-size: .81rem; font-weight: 400; }
   .hint { margin: 7px 0 14px; }
   .check { cursor: pointer; gap: 9px; align-items: flex-start; padding: 11px 12px; margin-bottom: 14px; border-radius: 10px; background: var(--accent-soft); font-size: .9rem; font-weight: 650; }
   .check input { flex: none; width: 18px; height: 18px; accent-color: var(--accent); margin: 2px 0 0; }
   small { display: block; color: var(--fg); font-size: .78rem; margin-top: 2px; }
-  .djb-extra {margin:14px 0}
-  [data-daily]{color:#def59b;font-weight:650}
+  .extra { border-top: 1px dashed var(--line); padding-top: 12px; }
+  [data-comparison] { color: #def59b; font-size: 1rem; font-weight: 700; }
   #djb-error { background: var(--warn-soft); color: var(--fg); font-size: .9rem; margin: 10px 0 0; padding: 9px 12px; border-radius: 8px; }
-  button { cursor: pointer; border: 0; font: inherit; font-weight: 700; background: var(--accent); color: var(--card); border-radius: 10px; margin-top: 17px; width: 100%; min-height: 48px; }
+  button { cursor: pointer; border: 0; font: inherit; font-weight: 700; background: var(--accent); color: var(--card); border-radius: 10px; margin-top: 4px; width: 100%; min-height: 48px; }
   a:focus-visible, button:focus-visible, .check input:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
   button:hover { filter: brightness(1.08); }
   .ticket { border-radius: var(--radius); overflow: hidden; background: var(--bg-soft); scroll-margin-block: 14px; }
@@ -310,6 +314,8 @@ const example = djbExample(today, false);
     .intro svg { display: none; }
     #djb-estimate { margin-top: 18px; padding: 15px; }
     .entry { padding: 0 8px; gap: 5px; }
+    .field { font-size: clamp(.78rem, 3.7vw, .9rem); }
+    .entry input::placeholder { font-size: .78rem; }
     .total { padding: 15px; }
   }
 </style>

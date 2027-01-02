@@ -118,15 +118,15 @@ export const BRANDS: Brand[] = [
     name: 'Airalo',
     nameEn: 'Airalo',
     term: '折扣碼',
-    tagline: '旅遊 eSIM；先確認手機與目的地，再看折扣上限，並非不限額 85 折',
+    tagline: '旅遊 eSIM · 美元折抵上限與結帳步驟',
     officialUrl: 'https://www.airalo.com/',
     admitadProgram: 'Travelpayouts Airalo（本站項目已開放；一般合資格訂單 12%）',
     affiliateUrl: 'https://airalo.tpx.gr/RkLxMg7X',
     howToUse: [
       '先確認手機支援 eSIM、沒有電信鎖，並確認所選方案涵蓋旅行目的地；折扣碼不會讓不相容的手機變得可用。',
-      'APBLOG15 在 Airalo 網站或 App 結帳輸入。官方文章以首購介紹，但活動細則列為持有帳戶且未使用本活動者，每人最多一次；實際資格依活動細則與結帳結果。',
-      '85 折最高省 US$3；US$20 的假設合資格金額已達上限，超過不會再按整筆金額省 15%。不能疊加其他活動，剩餘限量未經付款實測確認。',
-      '本頁合作入口導向同一張官方活動細則。本站是否取得佣金另依追蹤與商家規則，不能把品牌准入當作此碼保證返佣。',
+      '登入 Airalo 網站或 App，選好方案後到結帳頁，點「使用 Airmoney 或代碼」，選「代碼」後輸入並兌用。折扣碼和 Airmoney 只能擇一。',
+      'APBLOG15 的官方文章以首購介紹，活動細則則列為有帳號且未使用本活動者。舊客請先在結帳頁確認資格。',
+      '若沒有看到折抵，先確認帳號是否已用過、付款方式是否符合，以及名額是否用完。請在付款前確認明細與幣別，未折抵就按原價比較。',
     ],
     codes: [
       {
@@ -134,7 +134,8 @@ export const BRANDS: Brand[] = [
         benefit: 'eSIM 購買 85 折，最高折 US$3',
         restriction: '需有 Airalo 帳戶且未使用本活動，每人 1 次；細則適用任一 eSIM 購買、未另列低消，不可併用其他活動。限信用卡／簽帳金融卡、PayPal、AliPay、Apple Pay 或 Google Pay；網站與 App 均可使用。總限量 10,000 次，用完可提前結束；官方文章以首購介紹，資格仍以活動細則及結帳為準。非付款實測，不保證尚有名額。',
         category: '旅遊 eSIM',
-        verifiedAt: '2026-10-23',
+        // 僅確認公開條款。未確認台港資格，保留 region 空白與待複核狀態。
+        verifiedAt: '2027-01-02',
         source: 'https://www.airalo.com/campaign/APBLOG15',
         expiresAt: '2030-04-30',
         commissionable: 'unknown',

@@ -38,7 +38,16 @@ GSC 在 2026-11-29 至 12-26 的全球展示基线分别为 31、27、10，三�
 | `estimate_error` | 每个表单首次主动提交未通过校验，不记录填写内容。 |
 | `estimate_complete` | 主动提交且计算成功。连续提交同一结果只记一次，重新编辑或切换模式后可再记。 |
 | `merchant_outbound` | 点击商家链接。条款链接单独记为 `source_open`。取消的点击和脚本点击不记。 |
-| `estimate_outbound` | 上一行的子集。DJB 或 iHerb 的当前结果或 Agoda 至少一份有效结果仍在时，点击对应商家入口。请勿与上一行相加。 |
+| `estimate_outbound` | 上一行的子集。DJB、Airalo、iHerb 的当前结果或 Agoda 至少一份有效结果仍在时，点击对应的试算后商家入口。请勿与上一行相加。 |
+
+## 2027-01-02 旅行 eSIM
+
+访客常有两种起点。没有报价时，先去商家查同天数、流量和限速的方案。已有报价时，直接比较付款页实付。需进一步验证的是访客能否在结账时拿到所见的价格。
+
+- [日本 eSIM](https://promocodeasia.com/esim/) 允许只填早鸟价、粉丝链接折后价，可选另收手续费和天数。原价只用于比较原价、点数或券。示例为 515 元对 510 加 30 元，五天共省 25 元。若原链接更便宜，提示返回原链接。没有经过核实的粉丝专属链接，不能声称提供专属优惠。参考 [DJB 日本方案](https://djbcard.com/product/japan-esim-series/?djb-lang=zh_TW)。
+- [Airalo](https://promocodeasia.com/store/airalo/) 展示 [公开活动规则](https://www.airalo.com/campaign/APBLOG15) 的美元算法，按美分算折抵。满 20 美元达到 3 美元上限。10、20、30 美元分别预估支付 8.50、17、27 美元。参考 [官方兑换步骤](https://www.airalo.com/zh-TW/help/affiliates-partnerships/JWVHG1H2NHJ7/how-do-i-redeem-a-discount-code/J6156QQH6MIJ)。地区和名额未知，仍归待复核，不开放复制。核对日期只表明查过公开规则。若规则变化，调整算法、示例和测试后再更新核对日期。超过 30 天或过期收起试算。
+- DJB 页首询价记作 `djb_quote`，已有结果区链接仍为 `djb_estimator`。Airalo 用 `airalo_cap` 标识美元试算，未推断地区或资格。示例预览不记完成。商家直达 `airalo_plans` 和合作活动页 `airalo_campaign` 分开，查来源只记 `source_open`。所有试算均不上传输入值。
+- 先查两页重抓日期，再对比完整周的台湾手机点击及 GA4 正式域名的试算、跳转用户。单独看粉丝链接词和其他查询。返回原贴文的访客可能已经解决问题，不能将没点本站商家链接一律算作失败。需另核对联盟成交，现有事件无法证明兑换成功。
 
 原有 iHerb 台湾订单试算也按上表计数。其首页链接指向 `/store/iherb/#order-estimate`。当没有仍可供试算的台湾优惠时，首页隐藏该入口，品牌页收起表单。未匹配到券也能完成一次有效试算。
 

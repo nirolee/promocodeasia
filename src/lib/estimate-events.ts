@@ -1,5 +1,5 @@
 /** 只传工具名、步骤与既有匹配标记。这里不读取表单值、报价或日期。 */
-type Brand = 'discount' | 'djb' | 'agoda' | 'iherb';
+type Brand = 'discount' | 'djb' | 'agoda' | 'iherb' | 'airalo';
 type Step = 'estimate_view' | 'estimate_start' | 'estimate_error' | 'estimate_complete';
 type Send = (step: Step, matched?: boolean) => void;
 
@@ -75,7 +75,9 @@ export function trackEstimate(form: HTMLFormElement, brand: Brand, placement: ()
     const tag = (window as Window & { gtag?: (...args: unknown[]) => void }).gtag;
     try {
       tag?.('event', step, {
-        brand, region: 'TW', placement: placement(),
+        brand, placement: placement(),
+        // 美元上限是算法示例，不能据此推断用户地区或可兑换资格。
+        ...(brand !== 'airalo' && { region: 'TW' }),
         ...(typeof matched === 'boolean' && { matched }),
       });
     } catch { /* 统计不影响试算。 */ }

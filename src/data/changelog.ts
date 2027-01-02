@@ -25,6 +25,14 @@ export type Change = {
 
 export const CHANGES: Change[] = [
   {
+    date: '2027-01-02',
+    summary: '日本 eSIM 可直接比較兩個折後價，Airalo 新增美元折抵上限試算。',
+    details: [
+      'DJB 早鳥或會員價可直接和粉絲連結報價比較，另收手續費只計一次。比較點數折抵時才需要原價。',
+      '核對 Airalo 85 折、最高折 US$3 的計算方式。台港資格及剩餘名額仍待確認，未列為可用碼。',
+    ],
+  },
+  {
     date: '2026-12-31',
     summary: '重新核對 iHerb 台港四組優惠與 Klook 香港 ICBC 信用卡優惠。',
     details: [

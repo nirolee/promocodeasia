@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import { BRANDS, type Code } from '../data/brands';
 import CodeCard from '../components/CodeCard.astro';
 import DjbEstimate from '../components/DjbEstimate.astro';
+import { DJB } from '../lib/djb-estimate';
 import { liveCodes, todayTW, isSitewide } from '../lib/codes';
 const today = todayTW();
 
@@ -33,24 +34,25 @@ const klookEsimHref = klook.affiliateUrl ? `${klook.affiliateUrl}?ulp=${encodeUR
 const klookLinkType = klook.affiliateUrl ? 'affiliate' : 'official';
 
 const pageTitle = 'DJB eSIM 折扣碼｜日本上網早鳥、點數與實付比較 - PromoCodeAsia';
-const desc = '輸入 DJB 日本 eSIM 原價、早鳥價、可用點數與其他平台手續費，比較實付和每日成本。另整理 Klook、KKday 台灣站的銀行優惠、適用商品與最低消費。';
+const desc = '日本 eSIM 推薦連結的粉絲折扣比較便宜嗎？填入 DJB 早鳥價、連結折後價與另收手續費，直接比實付和每天省多少。也可用原價比較點數折抵。';
 ---
 <Base
   title={pageTitle}
   description={desc}
   breadcrumb={[{ name: '首頁', url: '/' }, { name: '日本 eSIM 折扣碼', url: '/esim/' }]}>
   <h1>DJB eSIM 折扣碼與日本上網實付試算</h1>
-  <p class="lede">台灣站資料 · <span data-review-date>{today}</span> 判定。先核對天數、總流量與支援機型，再比較同規格的結帳總價。</p>
+  <p class="lede">先選相同天數、流量和限速。還沒有報價？<a class="js-merchant" data-brand="djb" data-region="TW" data-link-type="official" data-placement="djb_quote" href={DJB.product} rel="nofollow noopener" target="_blank">查 DJB 日本方案 ↗</a></p>
   <DjbEstimate today={today} />
   <section class="trust">
-    <h2>早鳥價和折扣碼怎麼比？</h2>
+    <h2>推薦連結的粉絲折扣怎麼確認？</h2>
+    <p>本站目前沒有核實的 DJB 粉絲專屬連結。若手上有創作者的連結，請從原貼文進入，選同一方案，確認最後一頁有套用優惠。沒有顯示折扣就按當下總價比。</p>
     <p>假設相同的日本 5 天方案，原價 NT$600，早鳥結帳 NT$515，另一平台 NT$510 加 NT$30 手續費。比較的是 515 和 540 元，前者每天少付 5 元。金額僅為範例。</p>
     <p>每日 1 GB 和全程 5 GB 的可用時段不同。先比天數起算點、流量用完後的速度、熱點分享及退費條件，再看價格。已套用的早鳥價不再乘一次折扣。</p>
-    <p><a href="/store/airalo/">查 Airalo 優惠</a> · <a href="/discount-value/#discount">計算不同折數</a> · <a href="/store/agoda/#agoda-cards">比較日本住宿刷卡價</a></p>
+    <p><a href="/store/airalo/#airalo-estimate">試算 Airalo 85 折上限（美元）</a> · <a href="/discount-value/#discount">計算不同折數</a> · <a href="/store/agoda/#agoda-cards">比較日本住宿刷卡價</a></p>
   </section>
   <div class="trust">
     <strong>全站折扣不一定包含 eSIM</strong>
-    <p>只有來源明列 eSIM 的條款才放進專區。一般銀行碼另列候選，可能受商品排除、名額或最低消費影響。本站未付款或開通實測。</p>
+    <p>台灣站資料依 <span data-review-date>{today}</span> 判定。只有來源明列 eSIM 的條款才放進專區。一般銀行碼另列候選，可能受商品排除、名額或最低消費影響。本站未付款或開通實測。</p>
   </div>
   <section data-review-section>
     <h2>eSIM 專區與直購</h2>
