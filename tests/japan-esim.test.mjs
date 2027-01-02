@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { compareJapan, feeds, flyKeys, maxAge, productLink, sources, validQuote } from '../src/lib/japan-esim.ts';
-import { parsePrices, previousBook, refreshPrices, SourceUnavailable } from '../src/lib/japan-prices.server.ts';
+import { citiCatalog, parseCatalog, parsePrices, previousBook, refreshPrices, SourceUnavailable } from '../src/lib/japan-prices.server.ts';
 
 const now = Date.parse('2027-01-02T04:00:00Z');
 const tag = (value, attrs = 'type="application/ld+json"') =>
@@ -164,4 +164,37 @@ test('離線報價每筆都有唯一 HTTPS 規格連結，僅傳商品選項', (
       seen.add(url.href);
     }
   }
+});
+
+const catalog = (item = {}) => {
+  const link = new URL(productLink(['citySoft',5,1,199,0]));
+  link.searchParams.set('variation_id','25140');
+  const fields = { item_group_id:'25128', availability:'in_stock', price:'199 TWD',
+    title:'<![CDATA[eSIM日本上網 | 吃到飽 5天 高速不限量 (1GB/日)]]>',
+    link:link.href.replaceAll('&','&#038;'), ...item };
+  return '<rss><channel><item>' + Object.entries(fields)
+    .map(([k,v])=>'<g:'+k+'>'+v+'</g:'+k+'>').join('') +
+    '<g:shipping><g:price>0 TWD</g:price></g:shipping></item></channel></rss>';
+};
+
+test('Citimobi 官方目錄只取同商品、同規格的台幣單價，不混入運費或沿用劃線價', async () => {
+  const rows=[['citySoft',5,1,199,0]];
+  assert.deepEqual(parseCatalog(catalog()),rows);
+  for (const patch of [{availability:'out_of_stock'},{price:'299 USD'},{item_group_id:'25129'},
+    {price:'0 TWD'},{title:'其他方案'},{link:'https://foreign.invalid/item'}]) {
+    assert.throws(()=>parseCatalog(catalog(patch)));
+  }
+  assert.throws(()=>parseCatalog('<!DOCTYPE rss>'+catalog()));
+  const result=await refreshPrices(sample,async url=>{
+    if (url===sources.citi) throw new SourceUnavailable();
+    return url===citiCatalog ? catalog() : '';
+  },()=>now+1000);
+  assert.deepEqual(result.citi,{at:now+1000,rows,catalog:true});
+  let accessed=false;
+  const got=await refreshPrices(sample,async url=>{
+    if (url===citiCatalog) accessed=true;
+    return url===sources.citi ? woo([makeWoo({is_in_stock:false})]) : '';
+  });
+  assert.equal(got.citi,undefined);
+  assert.equal(accessed,false);
 });

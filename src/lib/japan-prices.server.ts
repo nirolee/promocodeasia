@@ -1,3 +1,4 @@
+import sax from 'sax';
 import { parse, type DefaultTreeAdapterMap } from 'parse5';
 import {
   type Book, type Feed, type Plan, type Quote, type Batch, carriers, feeds, flyKeys, sources,
@@ -134,9 +135,62 @@ function woo(feed: Feed, form?: string) {
   return rows;
 }
 
+/** Citimobi 在 /llms.txt 公開的商業目錄。只有現價，不沿用其他時間的原價。 */
+export const citiCatalog = 'https://citimobi.com.tw/feeds/meta-commerce.xml';
+
+function catalogQuote(item: Record<string, string>): Quote | null {
+  if (item['g:item_group_id'] !== wooId.citi || item['g:availability'] !== 'in_stock') return null;
+  const m = /^([1-9]\d*) TWD$/.exec(item['g:price']);
+  const link = item['g:link'];
+  if (!m || !URL.canParse(link)) return null;
+  const u = new URL(link), product = new URL(sources.citi);
+  if (u.origin !== product.origin || u.pathname.toLowerCase() !== product.pathname.toLowerCase() ||
+      u.searchParams.size !== 4 || !/^\d+$/.test(u.searchParams.get('variation_id') ?? '')) return null;
+  u.searchParams.delete('variation_id');
+  const spec = wooSpec('citi', Object.fromEntries(u.searchParams));
+  if (!spec) return null;
+  const [, days, gb] = spec;
+  if (item['g:title'] !== 'eSIM日本上網 | 吃到飽 ' + days + '天 高速不限量 (' + gb + 'GB/日)') return null;
+  return [...spec, Number(m[1]), 0];
+}
+
+export function parseCatalog(xml: string) {
+  // 逐項處理，拒絕文件類型宣告；商家給的連結只拿來辨識規格，不拿來跳轉。
+  const parser = sax.parser(true, { trim: true });
+  const rows: Quote[] = [];
+  let item: Record<string, string> | undefined;
+  let field = '', depth = 0;
+  parser.ondoctype = () => { throw Error('目錄格式異常'); };
+  parser.onopentag = tag => {
+    if (item) depth++;
+    else if (tag.name === 'item') { item = {}; depth = 0; }
+    // 運費也有一個 g:price，只取商品的直屬欄位。
+    field = depth === 1 ? tag.name : '';
+  };
+  parser.ontext = parser.oncdata = value => {
+    if (item && field.startsWith('g:')) item[field] = (item[field] || '') + value;
+  };
+  parser.onclosetag = name => {
+    if (name === 'item' && item && depth === 0) {
+      const row = catalogQuote(item);
+      if (row) rows.push(row);
+      item = undefined;
+    }
+    if (item) depth--;
+    field = '';
+  };
+  parser.write(xml).close();
+  if (!rows.length) throw Error('沒有符合的目錄商品');
+  return uniquePrices('citi', rows);
+}
+
 export function parsePrices(feed: Feed, html: string, supplement = ''): Quote[] {
   const { form, group, promo } = selectProduct(html, feed);
   const rows = feed === 'yoyogo' ? shopify(group, supplement, promo) : woo(feed, form);
+  return uniquePrices(feed, rows);
+}
+
+function uniquePrices(feed: Feed, rows: Quote[]) {
   const unique = new Map<string, Quote | null>();
   for (const row of rows) {
     if (!validQuote(row, feed)) continue;
@@ -166,7 +220,7 @@ async function readPage(url: string, timeout = 18_000) {
       const { done, value } = await reader.read();
       if (done) break;
       length += value.byteLength;
-      if (length > 3_000_000) { await reader.cancel(); return ''; }
+      if (length > (url === citiCatalog ? 8_000_000 : 3_000_000)) { await reader.cancel(); return ''; }
       html += decoder.decode(value, { stream: true });
     }
     return html + decoder.decode();
@@ -207,6 +261,16 @@ export async function refreshPrices(previous: Book = {}, read: Reader = readPage
     } catch (error) {
       // 只有短暫連線異常可顯示上次查價，幣別、商品結構或在售狀態有變時不得復活舊價。
       if (error instanceof SourceUnavailable) {
+        if (process.env.CF_PAGES === '1') console.warn('[eSIM]', feed, error.message);
+        if (feed === 'citi') {
+          try {
+            const rows = parseCatalog(await read(citiCatalog));
+            return { at: now(), rows, catalog: true };
+          } catch (e) {
+            if (process.env.CF_PAGES === '1') console.warn('[eSIM] citi 目錄', e instanceof SourceUnavailable ? e.message : '規格不符');
+            if (!(e instanceof SourceUnavailable)) return;
+          }
+        }
         if (lastPublished) last ??= lastPublished().catch(() => previous);
         const fallback = last ? await last : previous;
         return recent(fallback[feed], feed, now());
@@ -225,7 +289,7 @@ export async function buildPrices(snapshot: Book): Promise<Book> {
     async () => previousBook(await readPage('https://promocodeasia.com/esim/', 4500)) : undefined);
   for (const key of feeds) {
     const batch = book[key];
-    console.log('[eSIM]', key, batch ? (batch.cached ? '上次查價' : '本次查價') : '不列價', batch?.rows.length ?? 0);
+    console.log('[eSIM]', key, batch ? (batch.cached ? '上次查價' : batch.catalog ? '商家目錄' : '本次查價') : '不列價', batch?.rows.length ?? 0);
   }
   return book;
 }

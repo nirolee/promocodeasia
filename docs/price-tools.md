@@ -60,7 +60,7 @@ Agoda 的美元和台币表单各自计数。通用折扣页没有商家直达�
 [比价页](https://promocodeasia.com/esim/) 随正式重建刷新。原有 `daily-rebuild.yml` 排定台北时间 00:30 和 08:30 触发，实际查价时间以页面为准。切换天数、流量和起算条件只读当页数据。单张报价未计入额外刷卡费用。
 
 - 只比同天数、每日 1 GB 或 2 GB 的台币在售价。来源和网址规则在 `src/lib/japan-esim.ts`，解析在 `src/lib/japan-prices.server.ts`。新增方案或商家改版时，核对官网实际选中的天数、流量、线路、起算日与降速。分享预览往往是起价，不能充当规格价格。
-- YOYOGO 的活动价表按规格 ID 取单件价，折数只做一致性校验。满件、注册、点数奖励均不叠加。Citimobi、momobi 与 FLYSIM 检查商品选项、台币、可购买状态和同规格划线价。确认的特价使用直达商品页的公开链接，不承诺成交或返佣。
+- YOYOGO 的活动价表按规格 ID 取单件价，折数只做一致性校验。满件、注册、点数奖励均不叠加。Citimobi、momobi 与 FLYSIM 检查商品选项、台币、可购买状态和同规格划线价。若 Citimobi 商品页连接失败，先读其[官方目录](https://citimobi.com.tw/feeds/meta-commerce.xml)。只取在售规格的单张价格，不用嵌套运费，也不从旧页面借用划线价。确认的特价使用直达商品页的公开链接，不承诺成交或返佣。
 - 连接失败可标明上次查询的价格，不参加排名，也不重置查价时间。满 36 小时移除。下架、缺货、结构异常或币种不符时不沿用。无报价仍可查商家与手动试算。
 - 运行 `npm run prices` 只读检查。用 `npm run prices -- --write` 可在全部来源有报价时保存离线样本。本地构建默认使用样本，过期时正常隐藏。要重新联网取价，把 `ESIM_FETCH` 设为 `1` 后执行 `npm run build`。发布前运行 `npm test`，抽查 5 天每日 1 GB 和 7 天每日 2 GB 的每条线路。
 - GA4 用 `esim_compare_view` 记录看到报价，`esim_compare_change` 记录首次调整条件，`esim_compare_expand` 记录首次展开其他线路。`esim_compare_outbound` 属于 `merchant_outbound` 的子集，不计作 DJB 试算完成或商家成交。自定义事件不传价格、天数或网址。

@@ -23,7 +23,7 @@ export const plans = {
 export type Plan = keyof typeof plans;
 export const planIds = Object.keys(plans) as Plan[];
 export type Quote = [plan: Plan, days: number, gb: number, price: number, regular: number, variant?: number, percent?: number];
-export interface Batch { at: number; rows: Quote[]; cached?: boolean }
+export interface Batch { at: number; rows: Quote[]; cached?: boolean; catalog?: boolean }
 export type Book = Partial<Record<Feed, Batch>>;
 export const maxAge = 36 * 60 * 60 * 1000;
 export const validAge = (at: number, now: number) =>
